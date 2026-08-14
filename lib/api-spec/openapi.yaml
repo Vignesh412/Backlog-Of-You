@@ -250,6 +250,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImportStatus"
 
+  /rescue/on-demand:
+    post:
+      operationId: postOnDemandRescue
+      tags: [rescue]
+      summary: Pick an on-demand rescue item matching the user's available time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnDemandInput"
+      responses:
+        "200":
+          description: On-demand rescue or empty if no eligible items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RescueWithItem"
+        "429":
+          description: Daily on-demand limit reached (max 5 per day)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+
   /rescue/today:
     get:
       operationId: getTodayRescue
@@ -380,7 +409,7 @@ components:
 
     RescueLog:
       type: object
-      required: [id, itemId, date, createdAt]
+      required: [id, itemId, date, triggerType, createdAt]
       properties:
         id:
           type: number
@@ -394,8 +423,22 @@ components:
           type: ["string", "null"]
         coachHint:
           type: ["string", "null"]
+        triggerType:
+          type: string
+          enum: [daily, on_demand]
+        timeAvailable:
+          type: ["string", "null"]
+          enum: [quick, medium, deep, null]
         createdAt:
           type: string
+
+    OnDemandInput:
+      type: object
+      required: [timeAvailable]
+      properties:
+        timeAvailable:
+          type: string
+          enum: [quick, medium, deep]
 
     RescueWithItem:
       type: object
@@ -451,7 +494,7 @@ components:
 
     ImportResult:
       type: object
-      required: [imported, skipped, message]
+      required: [imported, skipped, message, jobStarted]
       properties:
         imported:
           type: number

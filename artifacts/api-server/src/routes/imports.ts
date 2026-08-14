@@ -83,11 +83,9 @@ router.post("/imports/bookmarks", async (req, res) => {
     return;
   }
 
-  let items: ParsedItem[];
-  try {
-    items = parseBookmarksHtml(parsed.data.htmlContent);
-  } catch (e) {
-    res.status(400).json({ error: "Failed to parse bookmarks HTML" });
+  const items = parseBookmarksHtml(parsed.data.htmlContent);
+  if (items.length === 0) {
+    res.json({ imported: 0, skipped: 0, message: "No bookmarks found.", jobStarted: false });
     return;
   }
 
@@ -97,7 +95,7 @@ router.post("/imports/bookmarks", async (req, res) => {
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} bookmarks${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
+    message: `Imported ${inserted} bookmark${inserted !== 1 ? "s" : ""}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });
@@ -125,7 +123,7 @@ router.post("/imports/github", async (req, res) => {
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} starred repos from @${parsed.data.username}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
+    message: `Imported ${inserted} starred repo${inserted !== 1 ? "s" : ""}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });
@@ -179,7 +177,7 @@ router.post("/imports/manual", async (req, res) => {
 
   const items = parseManualText(parsed.data.text);
   if (items.length === 0) {
-    res.json({ imported: 0, skipped: 0, message: "No items found in the pasted text.", jobStarted: false });
+    res.json({ imported: 0, skipped: 0, message: "No items found.", jobStarted: false });
     return;
   }
 
@@ -189,7 +187,7 @@ router.post("/imports/manual", async (req, res) => {
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} items${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
+    message: `Imported ${inserted} item${inserted !== 1 ? "s" : ""}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });
@@ -214,7 +212,7 @@ router.post("/imports/youtube", async (req, res) => {
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} YouTube videos${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
+    message: `Imported ${inserted} YouTube video${inserted !== 1 ? "s" : ""}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });

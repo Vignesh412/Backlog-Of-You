@@ -85,6 +85,26 @@ export interface BacklogItem {
   createdAt: string;
 }
 
+export type RescueLogTriggerType = typeof RescueLogTriggerType[keyof typeof RescueLogTriggerType];
+
+
+export const RescueLogTriggerType = {
+  daily: 'daily',
+  on_demand: 'on_demand',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RescueLogTimeAvailable = typeof RescueLogTimeAvailable[keyof typeof RescueLogTimeAvailable] | null;
+
+
+export const RescueLogTimeAvailable = {
+  quick: 'quick',
+  medium: 'medium',
+  deep: 'deep',
+} as const;
+
 export interface RescueLog {
   id: number;
   itemId: number;
@@ -95,7 +115,23 @@ export interface RescueLog {
   userFeedback?: string | null;
   /** @nullable */
   coachHint?: string | null;
+  triggerType: RescueLogTriggerType;
+  /** @nullable */
+  timeAvailable?: RescueLogTimeAvailable;
   createdAt: string;
+}
+
+export type OnDemandInputTimeAvailable = typeof OnDemandInputTimeAvailable[keyof typeof OnDemandInputTimeAvailable];
+
+
+export const OnDemandInputTimeAvailable = {
+  quick: 'quick',
+  medium: 'medium',
+  deep: 'deep',
+} as const;
+
+export interface OnDemandInput {
+  timeAvailable: OnDemandInputTimeAvailable;
 }
 
 export interface RescueWithItem {
@@ -131,7 +167,7 @@ export interface ImportResult {
   imported: number;
   skipped: number;
   message: string;
-  jobStarted?: boolean;
+  jobStarted: boolean;
 }
 
 export interface ImportStatus {
@@ -207,6 +243,10 @@ export const ListItemsStatus = {
 
 export type ClearAllItems200 = {
   deleted: number;
+};
+
+export type PostOnDemandRescue429 = {
+  error: string;
 };
 
 export type GetRescueHistoryParams = {

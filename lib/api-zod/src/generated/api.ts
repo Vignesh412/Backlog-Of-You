@@ -131,7 +131,7 @@ export const ImportBookmarksResponse = zod.object({
   "imported": zod.number(),
   "skipped": zod.number(),
   "message": zod.string(),
-  "jobStarted": zod.boolean().optional()
+  "jobStarted": zod.boolean()
 })
 
 
@@ -146,7 +146,7 @@ export const ImportGithubStarsResponse = zod.object({
   "imported": zod.number(),
   "skipped": zod.number(),
   "message": zod.string(),
-  "jobStarted": zod.boolean().optional()
+  "jobStarted": zod.boolean()
 })
 
 
@@ -161,7 +161,7 @@ export const ImportGithubReposResponse = zod.object({
   "imported": zod.number(),
   "skipped": zod.number(),
   "message": zod.string(),
-  "jobStarted": zod.boolean().optional()
+  "jobStarted": zod.boolean()
 })
 
 
@@ -176,7 +176,7 @@ export const ImportManualResponse = zod.object({
   "imported": zod.number(),
   "skipped": zod.number(),
   "message": zod.string(),
-  "jobStarted": zod.boolean().optional()
+  "jobStarted": zod.boolean()
 })
 
 
@@ -191,7 +191,7 @@ export const ImportYoutubeResponse = zod.object({
   "imported": zod.number(),
   "skipped": zod.number(),
   "message": zod.string(),
-  "jobStarted": zod.boolean().optional()
+  "jobStarted": zod.boolean()
 })
 
 
@@ -207,6 +207,46 @@ export const GetImportStatusResponse = zod.object({
 
 
 /**
+ * @summary Pick an on-demand rescue item matching the user's available time
+ */
+export const PostOnDemandRescueBody = zod.object({
+  "timeAvailable": zod.enum(['quick', 'medium', 'deep'])
+})
+
+export const PostOnDemandRescueResponse = zod.object({
+  "hasRescue": zod.boolean(),
+  "rescue": zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "date": zod.string(),
+  "curatorReasoning": zod.string().nullish(),
+  "userFeedback": zod.string().nullish(),
+  "coachHint": zod.string().nullish(),
+  "triggerType": zod.enum(['daily', 'on_demand']),
+  "timeAvailable": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
+  "createdAt": zod.string()
+}).optional(),
+  "item": zod.object({
+  "id": zod.number(),
+  "rawText": zod.string(),
+  "url": zod.string().nullish(),
+  "source": zod.enum(['bookmarks', 'youtube', 'github', 'manual']),
+  "dateSaved": zod.string().nullish(),
+  "intentType": zod.union([zod.literal('learn'),zod.literal('build'),zod.literal('buy'),zod.literal('visit'),zod.literal('watch'),zod.literal('other'),zod.literal(null)]).nullish(),
+  "effortLevel": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
+  "whySavedSummary": zod.string().nullish(),
+  "displayTitle": zod.string().nullish(),
+  "displayImageUrl": zod.string().nullish(),
+  "displaySourceName": zod.string().nullish(),
+  "status": zod.enum(['unrescued', 'rescued', 'done', 'dismissed', 'snoozed']),
+  "lastRescuedAt": zod.string().nullish(),
+  "snoozeUntil": zod.string().nullish(),
+  "createdAt": zod.string()
+}).optional()
+})
+
+
+/**
  * @summary Get today's rescued item (runs curator if needed)
  */
 export const GetTodayRescueResponse = zod.object({
@@ -218,6 +258,8 @@ export const GetTodayRescueResponse = zod.object({
   "curatorReasoning": zod.string().nullish(),
   "userFeedback": zod.string().nullish(),
   "coachHint": zod.string().nullish(),
+  "triggerType": zod.enum(['daily', 'on_demand']),
+  "timeAvailable": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "createdAt": zod.string()
 }).optional(),
   "item": zod.object({
@@ -254,6 +296,8 @@ export const GetRescueHistoryResponseItem = zod.object({
   "curatorReasoning": zod.string().nullish(),
   "userFeedback": zod.string().nullish(),
   "coachHint": zod.string().nullish(),
+  "triggerType": zod.enum(['daily', 'on_demand']),
+  "timeAvailable": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "createdAt": zod.string()
 })
 export const GetRescueHistoryResponse = zod.array(GetRescueHistoryResponseItem)

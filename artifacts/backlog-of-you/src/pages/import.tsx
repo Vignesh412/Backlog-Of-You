@@ -53,7 +53,7 @@ export default function ImportPage() {
     }
   }, [status, isImporting, setLocation, toast])
 
-  const onImportSuccess = (result: { imported: number; jobStarted?: boolean }) => {
+  const onImportSuccess = (result: { imported: number; skipped: number; message: string; jobStarted: boolean }) => {
     if (result.imported === 0) {
       toast({ title: "Nothing new", description: "All items were already in your backlog." })
       return

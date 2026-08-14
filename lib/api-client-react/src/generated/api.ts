@@ -34,6 +34,8 @@ import type {
   ImportStatus,
   ListItemsParams,
   ManualImportInput,
+  OnDemandInput,
+  PostOnDemandRescue429,
   RescueLog,
   RescueWithItem,
   StatsSummary,
@@ -950,6 +952,77 @@ export function useGetImportStatus<TData = Awaited<ReturnType<typeof getImportSt
 
 
 
+
+export const getPostOnDemandRescueUrl = () => {
+
+
+
+
+  return `/api/rescue/on-demand`
+}
+
+/**
+ * @summary Pick an on-demand rescue item matching the user's available time
+ */
+export const postOnDemandRescue = async (onDemandInput: OnDemandInput, options?: Parameters<typeof customFetch>[1]): Promise<RescueWithItem> => {
+
+  return customFetch<RescueWithItem>(getPostOnDemandRescueUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(onDemandInput)
+  }
+);}
+
+
+
+
+
+export const getPostOnDemandRescueMutationOptions = <TError = ErrorType<PostOnDemandRescue429>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOnDemandRescue>>, TError,{data: BodyType<OnDemandInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOnDemandRescue>>, TError,{data: BodyType<OnDemandInput>}, TContext> => {
+
+const mutationKey = ['postOnDemandRescue'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOnDemandRescue>>, {data: BodyType<OnDemandInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postOnDemandRescue(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOnDemandRescueMutationResult = NonNullable<Awaited<ReturnType<typeof postOnDemandRescue>>>
+    export type PostOnDemandRescueMutationBody = BodyType<OnDemandInput>
+    export type PostOnDemandRescueMutationError = ErrorType<PostOnDemandRescue429>
+
+    /**
+ * @summary Pick an on-demand rescue item matching the user's available time
+ */
+export const usePostOnDemandRescue = <TError = ErrorType<PostOnDemandRescue429>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOnDemandRescue>>, TError,{data: BodyType<OnDemandInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postOnDemandRescue>>,
+        TError,
+        {data: BodyType<OnDemandInput>},
+        TContext
+      > => {
+      return useMutation(getPostOnDemandRescueMutationOptions(options));
+    }
 
 export const getGetTodayRescueUrl = () => {
 

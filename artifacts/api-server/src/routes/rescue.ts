@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { itemsTable, rescueLogsTable } from "@workspace/db";
 import { eq, isNotNull, ne } from "drizzle-orm";
 import { GetCoachHintParams, GetRescueHistoryQueryParams } from "@workspace/api-zod";
-import { runCuratorAgent } from "../lib/agents/curator";
+import { runCuratorAgent, runOnDemandCuratorAgent, EffortLevel } from "../lib/agents/curator";
 import { generateCoachHint } from "../lib/agents/coach";
 import { enrichItems } from "../lib/agents/enrichment";
 import { itemToResponse } from "./items";
@@ -130,6 +130,71 @@ router.get("/rescue/:rescueId/coach", async (req, res) => {
   }
 });
 
+// POST /rescue/on-demand
+router.post("/rescue/on-demand", async (req, res) => {
+  const { timeAvailable } = req.body ?? {};
+  if (!["quick", "medium", "deep"].includes(timeAvailable)) {
+    res.status(400).json({ error: "Invalid input. timeAvailable must be quick | medium | deep" });
+    return;
+  }
+
+  let result: { rescueId: number | null; limitReached: boolean };
+  try {
+    result = await runOnDemandCuratorAgent(timeAvailable as EffortLevel);
+  } catch {
+    res.status(500).json({ error: "Curator failed" });
+    return;
+  }
+
+  if (result.limitReached) {
+    res.status(429).json({ error: "Daily on-demand limit reached (max 5 per day)" });
+    return;
+  }
+
+  if (result.rescueId === null) {
+    res.json({ hasRescue: false });
+    return;
+  }
+
+  // Fetch the rescue log and item
+  const rescues = await db
+    .select()
+    .from(rescueLogsTable)
+    .where(eq(rescueLogsTable.id, result.rescueId))
+    .limit(1);
+
+  const rescue = rescues[0];
+  if (!rescue) {
+    res.json({ hasRescue: false });
+    return;
+  }
+
+  const items = await db
+    .select()
+    .from(itemsTable)
+    .where(eq(itemsTable.id, rescue.itemId))
+    .limit(1);
+
+  let item = items[0];
+
+  // Enrich inline if needed
+  if (item && !item.displayTitle) {
+    await enrichItems([item.id]).catch(() => {});
+    const refreshed = await db
+      .select()
+      .from(itemsTable)
+      .where(eq(itemsTable.id, item.id))
+      .limit(1);
+    if (refreshed[0]) item = refreshed[0];
+  }
+
+  res.json({
+    hasRescue: true,
+    rescue: rescueToResponse(rescue),
+    item: item ? itemToResponse(item) : undefined,
+  });
+});
+
 function rescueToResponse(log: typeof rescueLogsTable.$inferSelect) {
   return {
     id: log.id,
@@ -138,6 +203,8 @@ function rescueToResponse(log: typeof rescueLogsTable.$inferSelect) {
     curatorReasoning: log.curatorReasoning,
     userFeedback: log.userFeedback,
     coachHint: log.coachHint,
+    triggerType: log.triggerType,
+    timeAvailable: log.timeAvailable,
     createdAt: log.createdAt.toISOString(),
   };
 }

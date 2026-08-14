@@ -18,6 +18,8 @@ export const rescueLogsTable = pgTable("rescue_logs", {
   curatorReasoning: text("curator_reasoning"),
   userFeedback: text("user_feedback"), // done | dismissed | snoozed
   coachHint: text("coach_hint"),
+  triggerType: text("trigger_type").notNull().default("daily"), // daily | on_demand
+  timeAvailable: text("time_available"), // quick | medium | deep (only for on_demand)
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

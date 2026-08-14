@@ -5,6 +5,8 @@
  * The Backlog of You API
  * OpenAPI spec version: 0.1.0
  */
+import type { RescueLogTimeAvailable } from './rescueLogTimeAvailable';
+import type { RescueLogTriggerType } from './rescueLogTriggerType';
 
 export interface RescueLog {
   id: number;
@@ -16,5 +18,8 @@ export interface RescueLog {
   userFeedback?: string | null;
   /** @nullable */
   coachHint?: string | null;
+  triggerType: RescueLogTriggerType;
+  /** @nullable */
+  timeAvailable?: RescueLogTimeAvailable;
   createdAt: string;
 }

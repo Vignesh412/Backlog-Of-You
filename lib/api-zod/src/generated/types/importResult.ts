@@ -10,5 +10,5 @@ export interface ImportResult {
   imported: number;
   skipped: number;
   message: string;
-  jobStarted?: boolean;
+  jobStarted: boolean;
 }
