@@ -25,6 +25,7 @@ import type {
   BucketGroup,
   ClearAllItems200,
   CoachHint,
+  EnrichmentStatus,
   FeedbackInput,
   GetRescueHistoryParams,
   GithubImportInput,
@@ -38,6 +39,7 @@ import type {
   PostOnDemandRescue429,
   RescueLog,
   RescueWithItem,
+  RetryEnrichment200,
   StatsSummary,
   YoutubeImportInput
 } from './api.schemas';
@@ -952,6 +954,154 @@ export function useGetImportStatus<TData = Awaited<ReturnType<typeof getImportSt
 
 
 
+
+export const getGetEnrichmentStatusUrl = () => {
+
+
+
+
+  return `/api/imports/enrichment-status`
+}
+
+/**
+ * @summary Debug/admin view of enrichment health across all URL items
+ */
+export const getEnrichmentStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<EnrichmentStatus> => {
+
+  return customFetch<EnrichmentStatus>(getGetEnrichmentStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEnrichmentStatusQueryKey = () => {
+    return [
+    `/api/imports/enrichment-status`
+    ] as const;
+    }
+
+
+export const getGetEnrichmentStatusQueryOptions = <TData = Awaited<ReturnType<typeof getEnrichmentStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEnrichmentStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEnrichmentStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEnrichmentStatus>>> = ({ signal }) => getEnrichmentStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEnrichmentStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEnrichmentStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getEnrichmentStatus>>>
+export type GetEnrichmentStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Debug/admin view of enrichment health across all URL items
+ */
+
+export function useGetEnrichmentStatus<TData = Awaited<ReturnType<typeof getEnrichmentStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEnrichmentStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEnrichmentStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRetryEnrichmentUrl = () => {
+
+
+
+
+  return `/api/imports/enrichment-retry`
+}
+
+/**
+ * @summary Re-attempt enrichment for items that fell back to raw URL (longer timeout, browser UA)
+ */
+export const retryEnrichment = async ( options?: Parameters<typeof customFetch>[1]): Promise<RetryEnrichment200> => {
+
+  return customFetch<RetryEnrichment200>(getRetryEnrichmentUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryEnrichmentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryEnrichment>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryEnrichment>>, TError,void, TContext> => {
+
+const mutationKey = ['retryEnrichment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryEnrichment>>, void> = () => {
+
+
+          return  retryEnrichment(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryEnrichmentMutationResult = NonNullable<Awaited<ReturnType<typeof retryEnrichment>>>
+
+    export type RetryEnrichmentMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Re-attempt enrichment for items that fell back to raw URL (longer timeout, browser UA)
+ */
+export const useRetryEnrichment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryEnrichment>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof retryEnrichment>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRetryEnrichmentMutationOptions(options));
+    }
 
 export const getPostOnDemandRescueUrl = () => {
 

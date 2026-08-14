@@ -62,6 +62,7 @@ function isPrivateIp(raw: string): boolean {
 async function ssrfSafeGetHtml(
   rawUrl: string,
   maxRedirects = 5,
+  options: { timeoutMs?: number; userAgent?: string } = {},
 ): Promise<{ html: string; finalUrl: string } | null> {
   // Parse and allow only http/https
   let parsed: URL;
@@ -100,24 +101,27 @@ async function ssrfSafeGetHtml(
   const path = parsed.pathname + parsed.search;
   const isHttps = parsed.protocol === "https:";
 
+  const timeoutMs = options.timeoutMs ?? 10000;
+  const userAgent = options.userAgent ??
+    "Mozilla/5.0 (compatible; BacklogBot/1.0; +https://backlog-of-you.replit.app)";
+
   return new Promise<{ html: string; finalUrl: string } | null>((resolve) => {
-    const options: https.RequestOptions = {
+    const reqOptions: https.RequestOptions = {
       host: resolvedIp,                // connect to validated IP — no further DNS lookup
       port,
       path,
       method: "GET",
       headers: {
         Host: parsed.host,             // correct HTTP Host header
-        "User-Agent":
-          "Mozilla/5.0 (compatible; BacklogBot/1.0; +https://backlog-of-you.replit.app)",
+        "User-Agent": userAgent,
         Accept: "text/html,application/xhtml+xml",
       },
-      timeout: 10000,
+      timeout: timeoutMs,
       // HTTPS-specific: set SNI to original hostname so certs validate correctly
       ...(isHttps ? { servername: hostname, rejectUnauthorized: true } : {}),
     };
 
-    const req = (isHttps ? https : http).request(options, (res) => {
+    const req = (isHttps ? https : http).request(reqOptions, (res) => {
       // Handle redirects by recursing with SSRF validation of the new target
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && maxRedirects > 0) {
         const location = res.headers.location;
@@ -125,7 +129,7 @@ async function ssrfSafeGetHtml(
         if (!location) { resolve(null); return; }
         const redirectUrl = (() => { try { return new URL(location, rawUrl).toString(); } catch { return null; } })();
         if (!redirectUrl) { resolve(null); return; }
-        ssrfSafeGetHtml(redirectUrl, maxRedirects - 1).then(resolve);
+        ssrfSafeGetHtml(redirectUrl, maxRedirects - 1, options).then(resolve);
         return;
       }
 
@@ -216,8 +220,11 @@ async function enrichYoutube(url: string): Promise<EnrichedMeta | null> {
   }
 }
 
-async function enrichWebPage(url: string): Promise<EnrichedMeta | null> {
-  const result = await ssrfSafeGetHtml(url);
+async function enrichWebPage(
+  url: string,
+  fetchOptions: { timeoutMs?: number; userAgent?: string } = {},
+): Promise<EnrichedMeta | null> {
+  const result = await ssrfSafeGetHtml(url, 5, fetchOptions);
   if (!result) return null;
   const { html } = result;
 
@@ -292,4 +299,101 @@ export async function recoverEnrichment(): Promise<void> {
 
   if (rows.length === 0) return;
   await enrichItems(rows.map((r) => r.id));
+}
+
+export interface EnrichmentStatus {
+  totalWithUrl: number;
+  enriched: number;
+  rawUrlFallback: number;
+  pending: number;
+}
+
+/**
+ * Returns enrichment stats across all items that have a URL.
+ * - enriched:      has a real display title (not a raw URL fallback)
+ * - rawUrlFallback: displayTitle == cleanUrl(url) — enrichment gave up
+ * - pending:       displayTitle is still null (enrichment in-flight or not yet run)
+ */
+export async function getEnrichmentStatus(): Promise<EnrichmentStatus> {
+  const rows = await db
+    .select({ displayTitle: itemsTable.displayTitle, url: itemsTable.url })
+    .from(itemsTable)
+    .where(isNotNull(itemsTable.url));
+
+  let enriched = 0;
+  let rawUrlFallback = 0;
+  let pending = 0;
+
+  for (const row of rows) {
+    if (row.displayTitle === null) {
+      pending++;
+    } else if (row.url && row.displayTitle === cleanUrl(row.url)) {
+      rawUrlFallback++;
+    } else {
+      enriched++;
+    }
+  }
+
+  return {
+    totalWithUrl: rows.length,
+    enriched,
+    rawUrlFallback,
+    pending,
+  };
+}
+
+/**
+ * For items where enrichment gave up (displayTitle == cleanUrl(url)), retry once
+ * with a longer timeout and a browser-like User-Agent that may bypass bot checks.
+ */
+export async function retryFailedEnrichment(): Promise<{ retried: number; recovered: number }> {
+  const rows = await db
+    .select({ id: itemsTable.id, url: itemsTable.url, displayTitle: itemsTable.displayTitle, source: itemsTable.source })
+    .from(itemsTable)
+    .where(and(isNotNull(itemsTable.displayTitle), isNotNull(itemsTable.url)));
+
+  // Filter to those where displayTitle equals the cleaned URL
+  const failed = rows.filter(
+    (r) => r.url && r.displayTitle === cleanUrl(r.url),
+  );
+
+  if (failed.length === 0) return { retried: 0, recovered: 0 };
+
+  const limit = pLimit(3); // lower concurrency for retries
+  let recovered = 0;
+
+  const retryFetchOptions = {
+    timeoutMs: 20000,
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  };
+
+  await Promise.all(
+    failed.map((item) =>
+      limit(async () => {
+        if (!item.url) return;
+
+        const isYoutube = /youtube\.com|youtu\.be/.test(item.url);
+        const meta = isYoutube
+          ? await enrichYoutube(item.url)
+          : await enrichWebPage(item.url, retryFetchOptions);
+
+        // Only update if we got something better than the cleaned URL
+        const newTitle = meta?.displayTitle?.slice(0, 255);
+        if (newTitle && newTitle !== cleanUrl(item.url)) {
+          await db
+            .update(itemsTable)
+            .set({
+              displayTitle: newTitle,
+              displayImageUrl: meta?.displayImageUrl ?? null,
+              displaySourceName: meta?.displaySourceName ?? domainOf(item.url),
+            })
+            .where(eq(itemsTable.id, item.id));
+          recovered++;
+        }
+      }),
+    ),
+  );
+
+  return { retried: failed.length, recovered };
 }

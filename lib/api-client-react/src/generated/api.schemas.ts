@@ -185,6 +185,17 @@ export interface ImportStatus {
   isProcessing?: boolean;
 }
 
+export interface EnrichmentStatus {
+  /** All items that have a URL */
+  totalWithUrl: number;
+  /** Items with a real display title (not a raw URL fallback) */
+  enriched: number;
+  /** Items where enrichment gave up and displayTitle is the cleaned URL */
+  rawUrlFallback: number;
+  /** Items with no displayTitle yet (enrichment in-flight) */
+  pending: number;
+}
+
 export interface BookmarksInput {
   htmlContent: string;
 }
@@ -251,6 +262,10 @@ export const ListItemsStatus = {
 
 export type ClearAllItems200 = {
   deleted: number;
+};
+
+export type RetryEnrichment200 = {
+  message: string;
 };
 
 export type PostOnDemandRescue429 = {

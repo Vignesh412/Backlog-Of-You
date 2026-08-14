@@ -8,7 +8,7 @@ import { fetchGithubStars, fetchSpecificGithubRepos } from "../lib/parsers/githu
 import { parseManualText } from "../lib/parsers/manual";
 import { parseYoutubeContent } from "../lib/parsers/youtube";
 import { categorizeItems } from "../lib/agents/categorization";
-import { enrichItems } from "../lib/agents/enrichment";
+import { enrichItems, getEnrichmentStatus, retryFailedEnrichment } from "../lib/agents/enrichment";
 import type { ParsedItem } from "../lib/parsers/bookmarks";
 
 const router = Router();
@@ -228,6 +228,19 @@ router.get("/imports/status", async (req, res) => {
     pending: pendingCount,
     isProcessing: pendingCount > 0,
   });
+});
+
+// GET /imports/enrichment-status — debug/admin view of enrichment health
+router.get("/imports/enrichment-status", async (req, res) => {
+  const status = await getEnrichmentStatus();
+  res.json(status);
+});
+
+// POST /imports/enrichment-retry — re-attempt enrichment for items that fell back to raw URL
+router.post("/imports/enrichment-retry", async (req, res) => {
+  // Run in background so the HTTP response is immediate
+  retryFailedEnrichment().catch(() => {});
+  res.json({ message: "Enrichment retry started in the background." });
 });
 
 export default router;

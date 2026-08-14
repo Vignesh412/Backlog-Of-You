@@ -207,6 +207,25 @@ export const GetImportStatusResponse = zod.object({
 
 
 /**
+ * @summary Debug/admin view of enrichment health across all URL items
+ */
+export const GetEnrichmentStatusResponse = zod.object({
+  "totalWithUrl": zod.number().describe('All items that have a URL'),
+  "enriched": zod.number().describe('Items with a real display title (not a raw URL fallback)'),
+  "rawUrlFallback": zod.number().describe('Items where enrichment gave up and displayTitle is the cleaned URL'),
+  "pending": zod.number().describe('Items with no displayTitle yet (enrichment in-flight)')
+})
+
+
+/**
+ * @summary Re-attempt enrichment for items that fell back to raw URL (longer timeout, browser UA)
+ */
+export const RetryEnrichmentResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary Pick an on-demand rescue item matching the user's available time
  */
 export const PostOnDemandRescueBody = zod.object({

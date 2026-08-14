@@ -36,6 +36,19 @@ function ItemThumbnail({ src, alt }: { src: string; alt: string }) {
   )
 }
 
+function TitleShimmer() {
+  return (
+    <div className="space-y-1.5 animate-pulse">
+      <div className="h-3.5 bg-muted rounded w-3/4" />
+      <div className="h-3 bg-muted rounded w-1/2" />
+    </div>
+  )
+}
+
+function isRawUrl(s: string): boolean {
+  return /^https?:\/\//i.test(s)
+}
+
 const EFFORT_LABELS: Record<string, string> = {
   quick: "~15 min",
   medium: "~1 hr",
@@ -149,23 +162,37 @@ export default function Backlog() {
               <AccordionContent className="pt-2 pb-8">
                 <div className="grid gap-4">
                   {bucket.items.map((item) => {
-                    const title = item.displayTitle ?? item.rawText
+                    // displayTitle is null while enrichment is in-flight for new imports.
+                    // If it's a raw URL (enrichment gave up), prefer whySavedSummary if
+                    // available, otherwise fall back to rawText.
+                    const enrichmentPending = item.displayTitle === null && item.url !== null
+                    const titleIsRawUrl = item.displayTitle !== null && isRawUrl(item.displayTitle)
+                    const title = enrichmentPending
+                      ? null
+                      : titleIsRawUrl
+                        ? (item.whySavedSummary ?? item.rawText)
+                        : (item.displayTitle ?? item.rawText)
+
                     return (
                       <div
                         key={item.id}
                         className="group flex items-start gap-4 p-4 rounded-lg hover:bg-secondary/30 transition-colors"
                       >
-                        {item.displayImageUrl && (
+                        {item.displayImageUrl && title && (
                           <ItemThumbnail src={item.displayImageUrl} alt={title} />
                         )}
 
                         <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex items-start gap-2">
                             <div className="flex-1 min-w-0">
-                              <h3 className="font-medium text-foreground line-clamp-2 leading-snug">
-                                {title}
-                              </h3>
-                              {item.displaySourceName && (
+                              {enrichmentPending ? (
+                                <TitleShimmer />
+                              ) : (
+                                <h3 className="font-medium text-foreground line-clamp-2 leading-snug">
+                                  {title}
+                                </h3>
+                              )}
+                              {item.displaySourceName && !enrichmentPending && (
                                 <p className="text-xs text-muted-foreground/60 mt-0.5">{item.displaySourceName}</p>
                               )}
                             </div>
@@ -180,7 +207,7 @@ export default function Backlog() {
                               </a>
                             )}
                           </div>
-                          {item.whySavedSummary && (
+                          {item.whySavedSummary && !enrichmentPending && !titleIsRawUrl && (
                             <p className="text-sm text-muted-foreground leading-relaxed">
                               {item.whySavedSummary}
                             </p>

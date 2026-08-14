@@ -250,6 +250,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImportStatus"
 
+  /imports/enrichment-status:
+    get:
+      operationId: getEnrichmentStatus
+      tags: [imports]
+      summary: Debug/admin view of enrichment health across all URL items
+      responses:
+        "200":
+          description: Enrichment status breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrichmentStatus"
+
+  /imports/enrichment-retry:
+    post:
+      operationId: retryEnrichment
+      tags: [imports]
+      summary: Re-attempt enrichment for items that fell back to raw URL (longer timeout, browser UA)
+      responses:
+        "200":
+          description: Retry started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+
   /rescue/on-demand:
     post:
       operationId: postOnDemandRescue
@@ -525,6 +555,23 @@ components:
           type: number
         isProcessing:
           type: boolean
+
+    EnrichmentStatus:
+      type: object
+      required: [totalWithUrl, enriched, rawUrlFallback, pending]
+      properties:
+        totalWithUrl:
+          type: number
+          description: All items that have a URL
+        enriched:
+          type: number
+          description: Items with a real display title (not a raw URL fallback)
+        rawUrlFallback:
+          type: number
+          description: Items where enrichment gave up and displayTitle is the cleaned URL
+        pending:
+          type: number
+          description: Items with no displayTitle yet (enrichment in-flight)
 
     BookmarksInput:
       type: object
