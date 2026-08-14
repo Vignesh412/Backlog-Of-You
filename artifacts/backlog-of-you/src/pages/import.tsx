@@ -55,6 +55,23 @@ export default function ImportPage() {
     }
   }, [status, isImporting, setLocation, toast])
 
+  const onImportSuccess = (result: { imported: number; jobStarted: boolean }) => {
+    if (result.imported === 0) {
+      toast({ title: "Nothing new", description: "All items were already in your backlog." })
+      return
+    }
+    if (result.jobStarted) {
+      setIsImporting(true)
+    } else {
+      toast({ title: "Import complete", description: `Added ${result.imported} items.` })
+      setTimeout(() => setLocation("/"), 1000)
+    }
+  }
+
+  const onImportError = () => {
+    toast({ variant: "destructive", title: "Import failed", description: "Check the username or content and try again." })
+  }
+
   const handleBookmarks = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -63,12 +80,9 @@ export default function ImportPage() {
     reader.onload = (event) => {
       const htmlContent = event.target?.result as string
       if (htmlContent) {
-        setIsImporting(true)
         importBookmarks.mutate({ data: { htmlContent } }, {
-          onError: () => {
-            setIsImporting(false)
-            toast({ variant: "destructive", title: "Import failed" })
-          }
+          onSuccess: onImportSuccess,
+          onError: onImportError,
         })
       }
     }
@@ -76,35 +90,26 @@ export default function ImportPage() {
   }
 
   const handleGithub = () => {
-    if (!githubUsername) return
-    setIsImporting(true)
-    importGithub.mutate({ data: { username: githubUsername } }, {
-      onError: () => {
-        setIsImporting(false)
-        toast({ variant: "destructive", title: "Import failed" })
-      }
+    if (!githubUsername.trim()) return
+    importGithub.mutate({ data: { username: githubUsername.trim() } }, {
+      onSuccess: onImportSuccess,
+      onError: onImportError,
     })
   }
 
   const handleYoutube = () => {
     if (!youtubeUrls) return
-    setIsImporting(true)
     importYoutube.mutate({ data: { content: youtubeUrls } }, {
-      onError: () => {
-        setIsImporting(false)
-        toast({ variant: "destructive", title: "Import failed" })
-      }
+      onSuccess: onImportSuccess,
+      onError: onImportError,
     })
   }
 
   const handleManual = () => {
     if (!manualText) return
-    setIsImporting(true)
     importManual.mutate({ data: { text: manualText } }, {
-      onError: () => {
-        setIsImporting(false)
-        toast({ variant: "destructive", title: "Import failed" })
-      }
+      onSuccess: onImportSuccess,
+      onError: onImportError,
     })
   }
 
@@ -216,10 +221,10 @@ export default function ImportPage() {
                         />
                         <Button 
                           onClick={handleGithub} 
-                          disabled={!githubUsername || importGithub.isPending}
+                          disabled={!githubUsername.trim() || importGithub.isPending}
                           className="h-12 px-8"
                         >
-                          Import
+                          {importGithub.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Import"}
                         </Button>
                       </div>
                     </CardContent>

@@ -1,0 +1,94 @@
+# Build Prompt: "The Backlog of You"
+
+Paste this into Replit Agent (or Claude/ChatGPT if you're coding it yourself) to scaffold the project.
+
+---
+
+## Project Overview
+
+Build a web app called **"The Backlog of You"** — an *intention recovery engine*, not a productivity manager. It surfaces things a user saved with intent (articles, videos, GitHub repos, products, places) but never actually did anything about, and gently reminds them — either on a daily rhythm or whenever they say they have some free time — of ONE forgotten item worth revisiting, matched to how much time they actually have right now.
+
+The tone should feel considerate and a little poignant, not naggy or gamified. This is not a to-do list, and it shouldn't feel like an obligation. It should feel like a thoughtful friend saying "hey, you've got a few minutes — want to finally look at that thing you saved?"
+
+## Core User Flow
+
+1. **Onboarding**: User is asked "What did you intend to do but never actually do?" and uploads/pastes an export of saved items:
+   - Browser bookmarks export (HTML file)
+   - YouTube "Watch Later" export (CSV/JSON, or a pasted list of links)
+   - GitHub starred repos (via GitHub API using their username — no auth needed for public stars)
+   - A simple pasted list of URLs/text (fallback for anything else — articles, product links, places)
+   - (Optional stretch) Screenshot upload with OCR to extract text/links
+
+2. **Ingestion Agent**: Parses whatever raw input the user gives it into a normalized list of items, each with: `raw_text`, `url` (if any), `source` (bookmarks/youtube/github/manual), `date_saved` (if available).
+
+2b. **Metadata Enrichment (important — do not skip this)**: For every item with a URL, fetch real display metadata before it ever reaches the UI. Never show a raw URL as the primary text on a card — it should always be a human-readable title, ideally with a thumbnail.
+   - **YouTube links**: use YouTube's oEmbed endpoint (`https://www.youtube.com/oembed?url=...&format=json`) — no API key needed — to get the video title, author, and thumbnail URL.
+   - **Articles/general web pages**: fetch the page and parse Open Graph tags (`og:title`, `og:description`, `og:image`), falling back to the `<title>` tag if OG tags are missing.
+   - **GitHub repos**: pull `name`, `description`, and `owner/avatar` straight from the GitHub API (already being called for stars import).
+   - **Products/places with no clean metadata**: fall back to the Categorization Agent's `why_you_probably_saved_this` summary as the display title instead of the raw URL.
+   - Store `display_title`, `display_image_url` (nullable), and `display_source_name` (e.g. "YouTube", "GitHub", site domain) alongside each item. Cache this — fetch once at import, never on every page load.
+   - If enrichment fails for an item (dead link, blocked fetch, etc.), fall back gracefully to a cleaned-up version of the URL (strip tracking params like `?si=`) rather than showing the raw messy URL.
+
+3. **Categorization Agent**: For each item, uses an LLM to classify:
+   - **Intent type**: `learn` (articles, courses, docs) / `build` (GitHub repos, tools, side projects) / `buy` (products) / `visit` (places) / `watch` (videos) / `other`
+   - **Effort level / time required**: `quick` (under 15 min) / `medium` (15-60 min) / `deep` (multi-day/weekend project) — this is important because it's what powers the time-aware matching in step 5.
+   - A short 1-sentence `why_you_probably_saved_this` guess, written empathetically (e.g. "You probably wanted to finally learn Docker properly.")
+
+   Batch this efficiently — don't make one API call per item if you can help it. Group items into batches of ~15-20 per call to control cost.
+
+4. **Dashboard View**: Show the categorized buckets exactly like this framing:
+   - "You intended to learn — 17 articles"
+   - "You intended to build — 8 GitHub repositories"
+   - "You intended to buy — 11 products"
+   - "You intended to visit — 6 places"
+   - "You intended to watch — 34 videos"
+
+   Each bucket expandable to see the individual items with their empathetic one-liner and effort level.
+
+5. **Two ways the app reminds you (this is the core feature)**:
+
+   **a) Daily gentle nudge**: A once-a-day background job runs a **Curator Agent** which picks ONE item worth revisiting today (weighted toward variety across buckets, items sitting longest, and items not previously dismissed) and surfaces it quietly on the home screen with a short warm explanation of why it picked this one today.
+
+   **b) "I've got some time" — on-demand mode**: The user can tap a button and say how much free time they have right now (quick options: "10 minutes," "an hour," "the afternoon"). The Curator Agent then picks an item that actually fits that window — a quick article for 10 minutes, a GitHub repo worth digging into for an hour, a deeper "build" item for a free afternoon. This directly solves the real moment of "I have some free time and don't know what to do with it" instead of scrolling.
+
+   Both modes should feel like the same underlying "ritual," just triggered differently — the daily nudge is passive, the time-based one is user-initiated. Keep both; don't force the user into only one mode.
+
+6. **Coach Agent (stretch feature, high impact for demo)**: When a user opens a picked item, generate a tiny "first step" to make starting nearly effortless:
+   - For a GitHub repo: the exact `git clone` + run command, and a 1-sentence reminder of what it does
+   - For an article: a 2-3 sentence preview of what it covers and why it's worth the time
+   - For a video: the runtime and a 1-sentence hook
+   - For a product: a 1-sentence reminder of what problem it solves for them
+
+7. **Feedback loop**: User can mark each picked item as "Done," "Not interested" (removes from future rotation), or "Snooze" (try again in a few weeks). Feed this back into the Curator Agent's future picks so it visibly gets smarter about what the user actually engages with — this is important for the "agentic" story since it shows adaptive behavior, not a static random picker.
+
+## Technical Requirements
+
+- **Stack**: Python + Flask (or Streamlit if you want faster UI, Flask if you want more control over the daily scheduled job) for the backend/UI. SQLite for storage (Replit's built-in DB or a local `.db` file is fine — no need for Postgres at this scale).
+- **LLM usage — budget matters, I only have ~$20 in credits total**:
+  - Use a **free-tier model** for the Categorization Agent (bulk, batch classification): Google Gemini 1.5/2.0 Flash via AI Studio (free tier) or Groq's Llama 3.1/3.3 (free, fast). This runs once per import, not repeatedly.
+  - Use a **cheap paid model** (Claude Haiku or GPT-4o-mini) sparingly for the Curator Agent's reasoning (both daily and on-demand picks) and the Coach Agent's first-step generation — these are single short calls, so cost is negligible even on a small budget.
+  - Cache all LLM outputs in the database — never re-classify the same item twice.
+  - Add a hard cap/guardrail in code so a bug can't cause runaway API calls (e.g. max N calls per import, max 1 daily curator run, and a reasonable rate limit on manual "I've got some time" requests).
+- **Daily job**: Use Replit's Scheduled Deployments (or a simple cron-like check-on-first-visit-of-the-day fallback if scheduled deployments aren't available on my plan) to trigger the daily Curator Agent run.
+- **Data model** (rough):
+  - `items`: id, raw_text, url, source, date_saved, intent_type, effort_level, why_saved_summary, display_title, display_image_url, display_source_name, status (`unrescued`/`rescued`/`done`/`dismissed`/`snoozed`), last_rescued_at
+  - `rescue_log`: id, item_id, date, trigger_type (`daily`/`on_demand`), time_available (nullable, for on-demand), curator_reasoning, user_feedback
+
+## UI/UX Notes
+
+- Home screen: today's pick front and center — big, calm, one item, showing the **enriched title and thumbnail (never a raw URL)**, with the curator's reasoning underneath it and the coach agent's first-step suggestion. The raw link should only appear as a small "Open original link" underneath, not as the headline. Alongside it, a simple "I've got some time" button that opens the quick time-selector (10 min / an hour / the afternoon) for on-demand picks.
+- Secondary view: the categorized buckets from step 4, browsable but intentionally de-emphasized (this is not the main event).
+- Keep the visual tone minimal and warm — this is about gentle rediscovery, not a dashboard full of metrics or streaks. Avoid gamification (no streak counters, no points).
+
+## What I need from you
+
+1. Scaffold the Flask app structure (routes, templates, models).
+2. Implement the bookmarks HTML parser and GitHub stars API fetch first (highest value, lowest effort import sources) — YouTube/manual paste can come after.
+   Immediately follow each import with the metadata enrichment step (2b above) so items never sit in the database with only a raw URL.
+3. Implement the Categorization Agent with a clear, reusable prompt template and batching logic, including the effort/time-required field.
+4. Implement the Curator Agent with its reasoning + selection logic for both the daily trigger and the on-demand "I've got some time" trigger, storing the reasoning text and trigger type alongside each pick.
+5. Wire up the daily scheduling and the on-demand button/endpoint.
+6. Build a clean, minimal front end (server-rendered templates with a small amount of CSS is fine — no need for a heavy JS framework).
+7. Add the feedback buttons (Done / Not interested / Snooze) and make sure they actually influence future curator picks.
+
+Start by scaffolding the project structure and the data models, then build the ingestion + categorization pipeline before touching the UI.
