@@ -2,7 +2,7 @@ import { ai } from "@workspace/integrations-gemini-ai";
 import { batchProcess } from "@workspace/integrations-gemini-ai/batch";
 import { db } from "@workspace/db";
 import { itemsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 
 interface CategorizationResult {
   intentType: "learn" | "build" | "buy" | "visit" | "watch" | "other";
@@ -62,7 +62,7 @@ export async function categorizeItems(itemIds: number[]): Promise<void> {
   const items: ItemToClassify[] = await db
     .select({ id: itemsTable.id, rawText: itemsTable.rawText, url: itemsTable.url })
     .from(itemsTable)
-    .where(eq(itemsTable.intentType, null as unknown as string));
+    .where(isNull(itemsTable.intentType));
 
   const toProcess = items.filter((item) => itemIds.includes(item.id));
   if (toProcess.length === 0) return;

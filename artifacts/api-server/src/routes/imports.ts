@@ -168,21 +168,8 @@ router.post("/imports/youtube", async (req, res) => {
 
 // GET /imports/status
 router.get("/imports/status", async (req, res) => {
-  const [totals] = await db
-    .select({
-      total: db.$count(itemsTable),
-    })
-    .from(itemsTable);
-
-  const [pending] = await db
-    .select({
-      pending: db.$count(itemsTable),
-    })
-    .from(itemsTable)
-    .where(isNull(itemsTable.intentType));
-
-  const total = Number(totals?.total ?? 0);
-  const pendingCount = Number(pending?.pending ?? 0);
+  const total = await db.$count(itemsTable);
+  const pendingCount = await db.$count(itemsTable, isNull(itemsTable.intentType));
 
   res.json({
     total,
