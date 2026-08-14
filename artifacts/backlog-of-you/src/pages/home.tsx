@@ -1,26 +1,40 @@
 import { motion } from "framer-motion"
 import { useGetTodayRescue, useSubmitFeedback, getGetTodayRescueQueryKey, useGetCoachHint } from "@workspace/api-client-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "wouter"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Loader2, ExternalLink, ArrowRight, Check, X, Clock } from "lucide-react"
+
+function ItemThumbnail({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="w-full max-h-64 object-cover rounded-xl mb-6 opacity-90"
+    />
+  )
+}
 
 export default function Home() {
   const queryClient = useQueryClient()
-  const { data: todayData, isLoading: isLoadingToday, refetch } = useGetTodayRescue({
+  const { data: todayData, isLoading: isLoadingToday } = useGetTodayRescue({
     query: {
       queryKey: getGetTodayRescueQueryKey(),
       refetchInterval: (query) => {
-        // If there's no item, but the system might be categorizing, poll.
-        // If there's an item, stop polling.
-        return query.state.data?.hasRescue ? false : 30000; 
+        const d = query.state.data
+        if (!d?.hasRescue) return 30000  // no rescue yet — poll until curator runs
+        if (d.item && !d.item.displayTitle) return 4000  // enrichment still pending — poll until title arrives
+        return false  // all good, stop polling
       }
     }
   })
 
-  const { data: hintData, isLoading: isLoadingHint } = useGetCoachHint(todayData?.rescue?.id ?? 0, {
+  const { data: hintData } = useGetCoachHint(todayData?.rescue?.id ?? 0, {
     query: {
       enabled: !!todayData?.rescue?.id,
       queryKey: ["coach-hint", todayData?.rescue?.id]
@@ -30,7 +44,7 @@ export default function Home() {
   const submitFeedback = useSubmitFeedback()
 
   const handleFeedback = (feedback: 'done' | 'dismissed' | 'snoozed') => {
-    if (!todayData?.item?.id) return;
+    if (!todayData?.item?.id) return
     submitFeedback.mutate(
       { id: todayData.item.id, data: { feedback } },
       {
@@ -52,7 +66,7 @@ export default function Home() {
   if (!todayData?.hasRescue || !todayData.item) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-6">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
@@ -76,6 +90,7 @@ export default function Home() {
   }
 
   const { item, rescue } = todayData
+  const title = item.displayTitle ?? item.rawText
 
   return (
     <div className="container mx-auto px-4 md:px-8 py-12 md:py-24 max-w-3xl">
@@ -83,19 +98,37 @@ export default function Home() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-12"
+        className="space-y-10"
       >
-        <div className="space-y-2">
+        {/* Thumbnail */}
+        {item.displayImageUrl && (
+          <ItemThumbnail src={item.displayImageUrl} alt={title} />
+        )}
+
+        <div className="space-y-3">
+          {/* Source badge */}
+          {item.displaySourceName && (
+            <p className="text-xs font-medium tracking-widest uppercase text-primary/60">
+              {item.displaySourceName}
+            </p>
+          )}
+
           <p className="text-sm font-medium tracking-wide uppercase text-primary/80">Today's Rescue</p>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif leading-tight">
-            {item.rawText}
+          <h1 className="text-2xl md:text-3xl font-serif leading-snug">
+            {title}
           </h1>
+
+          {/* Show rawText as subtitle if displayTitle differs meaningfully */}
+          {item.displayTitle && item.displayTitle !== item.rawText && item.rawText.length < 120 && (
+            <p className="text-base text-muted-foreground mt-1">{item.rawText}</p>
+          )}
+
           {item.url && (
-            <a 
-              href={item.url} 
-              target="_blank" 
+            <a
+              href={item.url}
+              target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mt-4"
+              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mt-2"
             >
               <ExternalLink className="h-4 w-4" />
               <span className="underline underline-offset-4 decoration-border">Open original link</span>
@@ -112,19 +145,19 @@ export default function Home() {
         )}
 
         {hintData?.hint && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4, duration: 0.6 }}
             className="bg-secondary/30 rounded-xl p-6 text-foreground"
           >
-            <p className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-widest text-xs">A gentle first step</p>
+            <p className="text-xs font-medium mb-2 text-muted-foreground uppercase tracking-widest">A gentle first step</p>
             <p className="text-md">{hintData.hint}</p>
           </motion.div>
         )}
 
         <div className="pt-12 flex flex-wrap gap-4 items-center justify-start border-t border-border/50">
-          <Button 
+          <Button
             onClick={() => handleFeedback('done')}
             size="lg"
             className="gap-2 text-base h-12 px-8 bg-foreground text-background hover:bg-foreground/90 rounded-full"
@@ -133,8 +166,8 @@ export default function Home() {
             <Check className="h-5 w-5" />
             Done
           </Button>
-          
-          <Button 
+
+          <Button
             onClick={() => handleFeedback('snoozed')}
             variant="outline"
             size="lg"
@@ -145,7 +178,7 @@ export default function Home() {
             Snooze a bit
           </Button>
 
-          <Button 
+          <Button
             onClick={() => handleFeedback('dismissed')}
             variant="ghost"
             size="lg"

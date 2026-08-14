@@ -24,6 +24,12 @@ export interface BacklogItem {
   effortLevel?: BacklogItemEffortLevel;
   /** @nullable */
   whySavedSummary?: string | null;
+  /** @nullable */
+  displayTitle?: string | null;
+  /** @nullable */
+  displayImageUrl?: string | null;
+  /** @nullable */
+  displaySourceName?: string | null;
   status: BacklogItemStatus;
   /** @nullable */
   lastRescuedAt?: string | null;

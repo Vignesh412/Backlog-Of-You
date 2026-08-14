@@ -5,6 +5,7 @@ import { eq, isNotNull, ne } from "drizzle-orm";
 import { GetCoachHintParams, GetRescueHistoryQueryParams } from "@workspace/api-zod";
 import { runCuratorAgent } from "../lib/agents/curator";
 import { generateCoachHint } from "../lib/agents/coach";
+import { enrichItems } from "../lib/agents/enrichment";
 import { itemToResponse } from "./items";
 
 const router = Router();
@@ -59,7 +60,19 @@ router.get("/rescue/today", async (req, res) => {
     .where(eq(itemsTable.id, rescue.itemId))
     .limit(1);
 
-  const item = items[0];
+  let item = items[0];
+
+  // If the rescue item hasn't been enriched yet, do it inline now (fast — single item)
+  if (item && !item.displayTitle) {
+    await enrichItems([item.id]).catch(() => {});
+    // Re-fetch to pick up newly written displayTitle
+    const refreshed = await db
+      .select()
+      .from(itemsTable)
+      .where(eq(itemsTable.id, item.id))
+      .limit(1);
+    if (refreshed[0]) item = refreshed[0];
+  }
 
   res.json({
     hasRescue: true,

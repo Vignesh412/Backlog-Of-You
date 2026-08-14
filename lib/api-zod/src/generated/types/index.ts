@@ -18,6 +18,7 @@ export * from './feedbackInput';
 export * from './feedbackInputFeedback';
 export * from './getRescueHistoryParams';
 export * from './githubImportInput';
+export * from './githubReposInput';
 export * from './healthStatus';
 export * from './importResult';
 export * from './importStatus';

@@ -2,8 +2,9 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { db } from "@workspace/db";
 import { itemsTable } from "@workspace/db";
-import { isNull } from "drizzle-orm";
+import { isNull, isNotNull, and } from "drizzle-orm";
 import { categorizeItems } from "./lib/agents/categorization";
+import { enrichItems } from "./lib/agents/enrichment";
 
 const rawPort = process.env["PORT"];
 
@@ -34,9 +35,21 @@ app.listen(port, (err) => {
     .then((rows) => {
       if (rows.length === 0) return;
       logger.info({ count: rows.length }, "Found uncategorized items — running recovery categorization");
-      const ids = rows.map((r) => r.id);
-      categorizeItems(ids).catch((e) => {
+      categorizeItems(rows.map((r) => r.id)).catch((e) => {
         logger.warn({ err: e }, "Recovery categorization failed");
+      });
+    })
+    .catch(() => {});
+
+  // Re-enrich any items that have a URL but no display title yet
+  db.select({ id: itemsTable.id })
+    .from(itemsTable)
+    .where(and(isNull(itemsTable.displayTitle), isNotNull(itemsTable.url)))
+    .then((rows) => {
+      if (rows.length === 0) return;
+      logger.info({ count: rows.length }, "Found unenriched items — running recovery enrichment");
+      enrichItems(rows.map((r) => r.id)).catch((e) => {
+        logger.warn({ err: e }, "Recovery enrichment failed");
       });
     })
     .catch(() => {});

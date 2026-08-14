@@ -4,6 +4,10 @@ export interface ParsedItem {
   url: string | null;
   dateSaved: string | null;
   source: "bookmarks" | "youtube" | "github" | "manual";
+  // Optional: pre-populated display metadata (e.g. from GitHub API at parse time)
+  displayTitle?: string;
+  displayImageUrl?: string | null;
+  displaySourceName?: string;
 }
 
 export function parseBookmarksHtml(html: string): ParsedItem[] {

@@ -35,6 +35,9 @@ export const ListItemsResponseItem = zod.object({
   "intentType": zod.union([zod.literal('learn'),zod.literal('build'),zod.literal('buy'),zod.literal('visit'),zod.literal('watch'),zod.literal('other'),zod.literal(null)]).nullish(),
   "effortLevel": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "whySavedSummary": zod.string().nullish(),
+  "displayTitle": zod.string().nullish(),
+  "displayImageUrl": zod.string().nullish(),
+  "displaySourceName": zod.string().nullish(),
   "status": zod.enum(['unrescued', 'rescued', 'done', 'dismissed', 'snoozed']),
   "lastRescuedAt": zod.string().nullish(),
   "snoozeUntil": zod.string().nullish(),
@@ -59,6 +62,9 @@ export const GetItemResponse = zod.object({
   "intentType": zod.union([zod.literal('learn'),zod.literal('build'),zod.literal('buy'),zod.literal('visit'),zod.literal('watch'),zod.literal('other'),zod.literal(null)]).nullish(),
   "effortLevel": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "whySavedSummary": zod.string().nullish(),
+  "displayTitle": zod.string().nullish(),
+  "displayImageUrl": zod.string().nullish(),
+  "displaySourceName": zod.string().nullish(),
   "status": zod.enum(['unrescued', 'rescued', 'done', 'dismissed', 'snoozed']),
   "lastRescuedAt": zod.string().nullish(),
   "snoozeUntil": zod.string().nullish(),
@@ -96,6 +102,9 @@ export const SubmitFeedbackResponse = zod.object({
   "intentType": zod.union([zod.literal('learn'),zod.literal('build'),zod.literal('buy'),zod.literal('visit'),zod.literal('watch'),zod.literal('other'),zod.literal(null)]).nullish(),
   "effortLevel": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "whySavedSummary": zod.string().nullish(),
+  "displayTitle": zod.string().nullish(),
+  "displayImageUrl": zod.string().nullish(),
+  "displaySourceName": zod.string().nullish(),
   "status": zod.enum(['unrescued', 'rescued', 'done', 'dismissed', 'snoozed']),
   "lastRescuedAt": zod.string().nullish(),
   "snoozeUntil": zod.string().nullish(),
@@ -126,6 +135,21 @@ export const ImportGithubStarsBody = zod.object({
 })
 
 export const ImportGithubStarsResponse = zod.object({
+  "imported": zod.number(),
+  "skipped": zod.number(),
+  "message": zod.string(),
+  "jobStarted": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Import specific GitHub repositories by URL or owner/repo slug
+ */
+export const ImportGithubReposBody = zod.object({
+  "repos": zod.array(zod.string()).describe('List of owner\/repo slugs or full GitHub URLs (max 50)')
+})
+
+export const ImportGithubReposResponse = zod.object({
   "imported": zod.number(),
   "skipped": zod.number(),
   "message": zod.string(),
@@ -197,6 +221,9 @@ export const GetTodayRescueResponse = zod.object({
   "intentType": zod.union([zod.literal('learn'),zod.literal('build'),zod.literal('buy'),zod.literal('visit'),zod.literal('watch'),zod.literal('other'),zod.literal(null)]).nullish(),
   "effortLevel": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "whySavedSummary": zod.string().nullish(),
+  "displayTitle": zod.string().nullish(),
+  "displayImageUrl": zod.string().nullish(),
+  "displaySourceName": zod.string().nullish(),
   "status": zod.enum(['unrescued', 'rescued', 'done', 'dismissed', 'snoozed']),
   "lastRescuedAt": zod.string().nullish(),
   "snoozeUntil": zod.string().nullish(),
@@ -264,6 +291,9 @@ export const GetBucketsResponseItem = zod.object({
   "intentType": zod.union([zod.literal('learn'),zod.literal('build'),zod.literal('buy'),zod.literal('visit'),zod.literal('watch'),zod.literal('other'),zod.literal(null)]).nullish(),
   "effortLevel": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
   "whySavedSummary": zod.string().nullish(),
+  "displayTitle": zod.string().nullish(),
+  "displayImageUrl": zod.string().nullish(),
+  "displaySourceName": zod.string().nullish(),
   "status": zod.enum(['unrescued', 'rescued', 'done', 'dismissed', 'snoozed']),
   "lastRescuedAt": zod.string().nullish(),
   "snoozeUntil": zod.string().nullish(),

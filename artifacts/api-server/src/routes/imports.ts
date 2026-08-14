@@ -2,12 +2,13 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { itemsTable } from "@workspace/db";
 import { eq, isNull } from "drizzle-orm";
-import { ImportBookmarksBody, ImportGithubStarsBody, ImportManualBody, ImportYoutubeBody } from "@workspace/api-zod";
+import { ImportBookmarksBody, ImportGithubStarsBody, ImportGithubReposBody, ImportManualBody, ImportYoutubeBody } from "@workspace/api-zod";
 import { parseBookmarksHtml } from "../lib/parsers/bookmarks";
-import { fetchGithubStars } from "../lib/parsers/github";
+import { fetchGithubStars, fetchSpecificGithubRepos } from "../lib/parsers/github";
 import { parseManualText } from "../lib/parsers/manual";
 import { parseYoutubeContent } from "../lib/parsers/youtube";
 import { categorizeItems } from "../lib/agents/categorization";
+import { enrichItems } from "../lib/agents/enrichment";
 import type { ParsedItem } from "../lib/parsers/bookmarks";
 
 const router = Router();
@@ -41,6 +42,11 @@ async function insertItems(parsed: ParsedItem[]): Promise<{ inserted: number; sk
         source: item.source,
         dateSaved: item.dateSaved,
         status: "unrescued",
+        // Use pre-populated display fields if provided (e.g. GitHub parser fills these in);
+        // for items with no URL, use rawText as the display title directly.
+        displayTitle: item.displayTitle ?? (item.url ? null : item.rawText.slice(0, 255)),
+        displayImageUrl: item.displayImageUrl ?? null,
+        displaySourceName: item.displaySourceName ?? null,
       })
       .returning({ id: itemsTable.id });
 
@@ -53,12 +59,20 @@ async function insertItems(parsed: ParsedItem[]): Promise<{ inserted: number; sk
   return { inserted, skipped, ids };
 }
 
-// Kick off categorization in background (non-blocking)
+// Kick off categorization + enrichment in background (non-blocking)
 function kickoffCategorization(ids: number[]) {
   if (ids.length === 0) return;
-  categorizeItems(ids).catch(() => {
-    // Categorization failure is non-fatal — items just stay uncategorized
-  });
+  categorizeItems(ids).catch(() => {});
+}
+
+function kickoffEnrichment(ids: number[]) {
+  if (ids.length === 0) return;
+  enrichItems(ids).catch(() => {});
+}
+
+function kickoffBackground(ids: number[]) {
+  kickoffCategorization(ids);
+  kickoffEnrichment(ids);
 }
 
 // POST /imports/bookmarks
@@ -78,12 +92,12 @@ router.post("/imports/bookmarks", async (req, res) => {
   }
 
   const { inserted, skipped, ids } = await insertItems(items);
-  kickoffCategorization(ids);
+  kickoffBackground(ids);
 
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} bookmarks${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Categorization is running in the background.`,
+    message: `Imported ${inserted} bookmarks${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });
@@ -106,12 +120,51 @@ router.post("/imports/github", async (req, res) => {
   }
 
   const { inserted, skipped, ids } = await insertItems(items);
-  kickoffCategorization(ids);
+  kickoffBackground(ids);
 
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} starred repos from @${parsed.data.username}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Categorization is running in the background.`,
+    message: `Imported ${inserted} starred repos from @${parsed.data.username}${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
+    jobStarted: ids.length > 0,
+  });
+});
+
+// POST /imports/github-repos
+router.post("/imports/github-repos", async (req, res) => {
+  const parsed = ImportGithubReposBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+
+  const lines = parsed.data.repos;
+  if (lines.length === 0) {
+    res.json({ imported: 0, skipped: 0, message: "No repos provided.", jobStarted: false });
+    return;
+  }
+
+  let fetchResult: Awaited<ReturnType<typeof fetchSpecificGithubRepos>>;
+  try {
+    fetchResult = await fetchSpecificGithubRepos(lines);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "GitHub fetch failed";
+    res.status(400).json({ error: msg });
+    return;
+  }
+
+  const { items, failed } = fetchResult;
+  const { inserted, skipped, ids } = await insertItems(items);
+  kickoffBackground(ids);
+
+  const parts = [`Imported ${inserted} repo${inserted !== 1 ? "s" : ""}`];
+  if (skipped > 0) parts.push(`skipped ${skipped} already in backlog`);
+  if (failed > 0) parts.push(`${failed} not found`);
+
+  res.json({
+    imported: inserted,
+    skipped,
+    message: parts.join(", ") + ". Processing in the background.",
     jobStarted: ids.length > 0,
   });
 });
@@ -131,12 +184,12 @@ router.post("/imports/manual", async (req, res) => {
   }
 
   const { inserted, skipped, ids } = await insertItems(items);
-  kickoffCategorization(ids);
+  kickoffBackground(ids);
 
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} items${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Categorization is running in the background.`,
+    message: `Imported ${inserted} items${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });
@@ -156,12 +209,12 @@ router.post("/imports/youtube", async (req, res) => {
   }
 
   const { inserted, skipped, ids } = await insertItems(items);
-  kickoffCategorization(ids);
+  kickoffBackground(ids);
 
   res.json({
     imported: inserted,
     skipped,
-    message: `Imported ${inserted} YouTube videos${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Categorization is running in the background.`,
+    message: `Imported ${inserted} YouTube videos${skipped > 0 ? `, skipped ${skipped} duplicates` : ""}. Processing in the background.`,
     jobStarted: ids.length > 0,
   });
 });

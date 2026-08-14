@@ -27,6 +27,7 @@ import type {
   FeedbackInput,
   GetRescueHistoryParams,
   GithubImportInput,
+  GithubReposInput,
   HealthStatus,
   ImportResult,
   ImportStatus,
@@ -586,6 +587,77 @@ export const useImportGithubStars = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getImportGithubStarsMutationOptions(options));
+    }
+
+export const getImportGithubReposUrl = () => {
+
+
+
+
+  return `/api/imports/github-repos`
+}
+
+/**
+ * @summary Import specific GitHub repositories by URL or owner/repo slug
+ */
+export const importGithubRepos = async (githubReposInput: GithubReposInput, options?: Parameters<typeof customFetch>[1]): Promise<ImportResult> => {
+
+  return customFetch<ImportResult>(getImportGithubReposUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(githubReposInput)
+  }
+);}
+
+
+
+
+
+export const getImportGithubReposMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importGithubRepos>>, TError,{data: BodyType<GithubReposInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importGithubRepos>>, TError,{data: BodyType<GithubReposInput>}, TContext> => {
+
+const mutationKey = ['importGithubRepos'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importGithubRepos>>, {data: BodyType<GithubReposInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importGithubRepos(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportGithubReposMutationResult = NonNullable<Awaited<ReturnType<typeof importGithubRepos>>>
+    export type ImportGithubReposMutationBody = BodyType<GithubReposInput>
+    export type ImportGithubReposMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Import specific GitHub repositories by URL or owner/repo slug
+ */
+export const useImportGithubRepos = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importGithubRepos>>, TError,{data: BodyType<GithubReposInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importGithubRepos>>,
+        TError,
+        {data: BodyType<GithubReposInput>},
+        TContext
+      > => {
+      return useMutation(getImportGithubReposMutationOptions(options));
     }
 
 export const getImportManualUrl = () => {

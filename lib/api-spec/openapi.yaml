@@ -164,6 +164,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImportResult"
 
+  /imports/github-repos:
+    post:
+      operationId: importGithubRepos
+      tags: [imports]
+      summary: Import specific GitHub repositories by URL or owner/repo slug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GithubReposInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
   /imports/manual:
     post:
       operationId: importManual
@@ -327,6 +346,12 @@ components:
           enum: [quick, medium, deep, null]
         whySavedSummary:
           type: ["string", "null"]
+        displayTitle:
+          type: ["string", "null"]
+        displayImageUrl:
+          type: ["string", "null"]
+        displaySourceName:
+          type: ["string", "null"]
         status:
           type: string
           enum: [unrescued, rescued, done, dismissed, snoozed]
@@ -447,6 +472,16 @@ components:
       properties:
         username:
           type: string
+
+    GithubReposInput:
+      type: object
+      required: [repos]
+      properties:
+        repos:
+          type: array
+          items:
+            type: string
+          description: List of owner/repo slugs or full GitHub URLs (max 50)
 
     ManualImportInput:
       type: object

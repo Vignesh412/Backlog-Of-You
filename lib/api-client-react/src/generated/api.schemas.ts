@@ -71,6 +71,12 @@ export interface BacklogItem {
   effortLevel?: BacklogItemEffortLevel;
   /** @nullable */
   whySavedSummary?: string | null;
+  /** @nullable */
+  displayTitle?: string | null;
+  /** @nullable */
+  displayImageUrl?: string | null;
+  /** @nullable */
+  displaySourceName?: string | null;
   status: BacklogItemStatus;
   /** @nullable */
   lastRescuedAt?: string | null;
@@ -141,6 +147,11 @@ export interface BookmarksInput {
 
 export interface GithubImportInput {
   username: string;
+}
+
+export interface GithubReposInput {
+  /** List of owner/repo slugs or full GitHub URLs (max 50) */
+  repos: string[];
 }
 
 export interface ManualImportInput {

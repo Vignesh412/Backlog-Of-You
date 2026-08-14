@@ -29,7 +29,7 @@ function Router() {
   return (
     <div className="min-h-screen flex flex-col font-sans">
       <Nav />
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-hidden">
         <RoutedErrorBoundary>
           <Switch>
             <Route path="/" component={Home} />
