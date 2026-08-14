@@ -119,6 +119,14 @@ export interface RescueLog {
   /** @nullable */
   timeAvailable?: RescueLogTimeAvailable;
   createdAt: string;
+  /** @nullable */
+  itemTitle?: string | null;
+  /** @nullable */
+  itemUrl?: string | null;
+  /** @nullable */
+  itemDisplaySourceName?: string | null;
+  /** @nullable */
+  itemDisplayImageUrl?: string | null;
 }
 
 export type OnDemandInputTimeAvailable = typeof OnDemandInputTimeAvailable[keyof typeof OnDemandInputTimeAvailable];

@@ -431,6 +431,14 @@ components:
           enum: [quick, medium, deep, null]
         createdAt:
           type: string
+        itemTitle:
+          type: ["string", "null"]
+        itemUrl:
+          type: ["string", "null"]
+        itemDisplaySourceName:
+          type: ["string", "null"]
+        itemDisplayImageUrl:
+          type: ["string", "null"]
 
     OnDemandInput:
       type: object

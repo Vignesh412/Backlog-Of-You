@@ -1,7 +1,7 @@
 import { motion } from "framer-motion"
 import { useGetRescueHistory, getGetRescueHistoryQueryKey } from "@workspace/api-client-react"
 import { format } from "date-fns"
-import { Loader2 } from "lucide-react"
+import { Loader2, ExternalLink } from "lucide-react"
 
 export default function HistoryPage() {
   const { data: history, isLoading } = useGetRescueHistory(
@@ -43,47 +43,79 @@ export default function HistoryPage() {
           <p className="text-lg text-muted-foreground">Past rescues you've encountered.</p>
         </div>
 
-        <div className="space-y-16">
-          {history.map((log, i) => (
-            <motion.div 
-              key={log.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1, duration: 0.5 }}
-              className="relative pl-8 md:pl-0"
-            >
-              <div className="md:grid md:grid-cols-4 md:gap-8 md:items-start">
-                <div className="hidden md:block text-right pt-1">
-                  <span className="text-sm text-muted-foreground/80 font-medium">
-                    {format(new Date(log.date), "MMM d, yyyy")}
-                  </span>
-                </div>
-                
-                {/* Mobile date */}
-                <div className="md:hidden absolute left-0 top-1 -ml-2 text-xs text-muted-foreground/60 transform -rotate-90 origin-left whitespace-nowrap">
-                  {format(new Date(log.date), "MMM d")}
-                </div>
+        <div className="space-y-12">
+          {history.map((log, i) => {
+            const title = log.itemTitle
+            const feedbackLabel =
+              log.userFeedback === "done"
+                ? "Completed"
+                : log.userFeedback === "snoozed"
+                ? "Snoozed"
+                : log.userFeedback === "dismissed"
+                ? "Dismissed"
+                : null
 
-                <div className="md:col-span-3 space-y-4">
-                  {log.userFeedback && (
-                    <span className="inline-block text-xs uppercase tracking-widest text-primary/70 mb-2">
-                      {log.userFeedback === 'done' ? 'Completed' : log.userFeedback}
+            return (
+              <motion.div
+                key={log.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.07, duration: 0.5 }}
+              >
+                <div className="md:grid md:grid-cols-[6rem_1fr] md:gap-8 md:items-start">
+                  {/* Date column */}
+                  <div className="mb-3 md:mb-0 md:text-right md:pt-1.5 flex md:block items-center gap-3">
+                    <span className="text-sm text-muted-foreground/70 font-medium tabular-nums">
+                      {format(new Date(log.date), "MMM d")}
                     </span>
-                  )}
-                  {log.curatorReasoning && (
-                    <blockquote className="text-xl md:text-2xl font-serif text-foreground leading-snug">
-                      "{log.curatorReasoning}"
-                    </blockquote>
-                  )}
-                  {log.coachHint && (
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {log.coachHint}
-                    </p>
-                  )}
+                    {feedbackLabel && (
+                      <span className="md:block md:mt-1 text-xs uppercase tracking-widest text-primary/60">
+                        {feedbackLabel}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Content column */}
+                  <div className="space-y-3 border-l border-border/30 pl-6 md:pl-8">
+                    {log.itemDisplaySourceName && (
+                      <p className="text-xs font-medium tracking-widest uppercase text-primary/50">
+                        {log.itemDisplaySourceName}
+                      </p>
+                    )}
+
+                    {/* Item title — the main thing that was rescued */}
+                    {title ? (
+                      log.itemUrl ? (
+                        <a
+                          href={log.itemUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group block"
+                        >
+                          <h2 className="text-xl md:text-2xl font-serif leading-snug group-hover:text-primary transition-colors">
+                            {title}
+                          </h2>
+                          <span className="inline-flex items-center gap-1 mt-1 text-xs text-muted-foreground/60 group-hover:text-muted-foreground transition-colors">
+                            <ExternalLink className="h-3 w-3" />
+                            Open
+                          </span>
+                        </a>
+                      ) : (
+                        <h2 className="text-xl md:text-2xl font-serif leading-snug">{title}</h2>
+                      )
+                    ) : null}
+
+                    {/* Curator reasoning — secondary, in smaller italic */}
+                    {log.curatorReasoning && (
+                      <p className="text-sm text-muted-foreground italic leading-relaxed">
+                        "{log.curatorReasoning}"
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            )
+          })}
         </div>
       </motion.div>
     </div>

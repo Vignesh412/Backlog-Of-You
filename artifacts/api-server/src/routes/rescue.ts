@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { itemsTable, rescueLogsTable } from "@workspace/db";
-import { eq, isNotNull, ne } from "drizzle-orm";
+import { desc, eq, isNotNull, ne } from "drizzle-orm";
 import { GetCoachHintParams, GetRescueHistoryQueryParams } from "@workspace/api-zod";
 import { runCuratorAgent, runOnDemandCuratorAgent, EffortLevel } from "../lib/agents/curator";
 import { generateCoachHint } from "../lib/agents/coach";
@@ -86,13 +86,27 @@ router.get("/rescue/history", async (req, res) => {
   const parsed = GetRescueHistoryQueryParams.safeParse(req.query);
   const limit = Number(parsed.success ? (parsed.data.limit ?? 20) : 20);
 
-  const logs = await db
-    .select()
+  const rows = await db
+    .select({
+      log: rescueLogsTable,
+      displayTitle: itemsTable.displayTitle,
+      rawText: itemsTable.rawText,
+      url: itemsTable.url,
+      displaySourceName: itemsTable.displaySourceName,
+      displayImageUrl: itemsTable.displayImageUrl,
+    })
     .from(rescueLogsTable)
-    .orderBy(rescueLogsTable.createdAt)
+    .leftJoin(itemsTable, eq(rescueLogsTable.itemId, itemsTable.id))
+    .orderBy(desc(rescueLogsTable.createdAt))
     .limit(Math.min(limit, 100));
 
-  res.json(logs.map(rescueToResponse));
+  res.json(rows.map(({ log, displayTitle, rawText, url, displaySourceName, displayImageUrl }) => ({
+    ...rescueToResponse(log),
+    itemTitle: displayTitle ?? rawText ?? null,
+    itemUrl: url ?? null,
+    itemDisplaySourceName: displaySourceName ?? null,
+    itemDisplayImageUrl: displayImageUrl ?? null,
+  })));
 });
 
 // GET /rescue/:rescueId/coach

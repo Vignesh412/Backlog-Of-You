@@ -224,7 +224,11 @@ export const PostOnDemandRescueResponse = zod.object({
   "coachHint": zod.string().nullish(),
   "triggerType": zod.enum(['daily', 'on_demand']),
   "timeAvailable": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "itemTitle": zod.string().nullish(),
+  "itemUrl": zod.string().nullish(),
+  "itemDisplaySourceName": zod.string().nullish(),
+  "itemDisplayImageUrl": zod.string().nullish()
 }).optional(),
   "item": zod.object({
   "id": zod.number(),
@@ -260,7 +264,11 @@ export const GetTodayRescueResponse = zod.object({
   "coachHint": zod.string().nullish(),
   "triggerType": zod.enum(['daily', 'on_demand']),
   "timeAvailable": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "itemTitle": zod.string().nullish(),
+  "itemUrl": zod.string().nullish(),
+  "itemDisplaySourceName": zod.string().nullish(),
+  "itemDisplayImageUrl": zod.string().nullish()
 }).optional(),
   "item": zod.object({
   "id": zod.number(),
@@ -298,7 +306,11 @@ export const GetRescueHistoryResponseItem = zod.object({
   "coachHint": zod.string().nullish(),
   "triggerType": zod.enum(['daily', 'on_demand']),
   "timeAvailable": zod.union([zod.literal('quick'),zod.literal('medium'),zod.literal('deep'),zod.literal(null)]).nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "itemTitle": zod.string().nullish(),
+  "itemUrl": zod.string().nullish(),
+  "itemDisplaySourceName": zod.string().nullish(),
+  "itemDisplayImageUrl": zod.string().nullish()
 })
 export const GetRescueHistoryResponse = zod.array(GetRescueHistoryResponseItem)
 
