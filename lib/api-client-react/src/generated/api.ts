@@ -25,6 +25,7 @@ import type {
   BucketGroup,
   ClearAllItems200,
   CoachHint,
+  DisconnectYoutubeOAuth200,
   EnrichmentStatus,
   FeedbackInput,
   GetRescueHistoryParams,
@@ -33,6 +34,8 @@ import type {
   HealthStatus,
   ImportResult,
   ImportStatus,
+  ImportYoutubeWatchLater401,
+  ImportYoutubeWatchLater502,
   ListItemsParams,
   ManualImportInput,
   OnDemandInput,
@@ -40,8 +43,11 @@ import type {
   RescueLog,
   RescueWithItem,
   RetryEnrichment200,
+  StartYoutubeOAuth500,
   StatsSummary,
-  YoutubeImportInput
+  YoutubeImportInput,
+  YoutubeOAuthStartResult,
+  YoutubeOAuthStatus
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1101,6 +1107,302 @@ export const useRetryEnrichment = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getRetryEnrichmentMutationOptions(options));
+    }
+
+export const getStartYoutubeOAuthUrl = () => {
+
+
+
+
+  return `/api/imports/youtube-oauth/start`
+}
+
+/**
+ * @summary Get the Google OAuth authorization URL to connect a YouTube account
+ */
+export const startYoutubeOAuth = async ( options?: Parameters<typeof customFetch>[1]): Promise<YoutubeOAuthStartResult> => {
+
+  return customFetch<YoutubeOAuthStartResult>(getStartYoutubeOAuthUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartYoutubeOAuthQueryKey = () => {
+    return [
+    `/api/imports/youtube-oauth/start`
+    ] as const;
+    }
+
+
+export const getStartYoutubeOAuthQueryOptions = <TData = Awaited<ReturnType<typeof startYoutubeOAuth>>, TError = ErrorType<StartYoutubeOAuth500>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof startYoutubeOAuth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStartYoutubeOAuthQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof startYoutubeOAuth>>> = ({ signal }) => startYoutubeOAuth({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof startYoutubeOAuth>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type StartYoutubeOAuthQueryResult = NonNullable<Awaited<ReturnType<typeof startYoutubeOAuth>>>
+export type StartYoutubeOAuthQueryError = ErrorType<StartYoutubeOAuth500>
+
+
+/**
+ * @summary Get the Google OAuth authorization URL to connect a YouTube account
+ */
+
+export function useStartYoutubeOAuth<TData = Awaited<ReturnType<typeof startYoutubeOAuth>>, TError = ErrorType<StartYoutubeOAuth500>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof startYoutubeOAuth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getStartYoutubeOAuthQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetYoutubeOAuthStatusUrl = () => {
+
+
+
+
+  return `/api/imports/youtube-oauth/status`
+}
+
+/**
+ * @summary Check whether a Google account is connected for YouTube import
+ */
+export const getYoutubeOAuthStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<YoutubeOAuthStatus> => {
+
+  return customFetch<YoutubeOAuthStatus>(getGetYoutubeOAuthStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetYoutubeOAuthStatusQueryKey = () => {
+    return [
+    `/api/imports/youtube-oauth/status`
+    ] as const;
+    }
+
+
+export const getGetYoutubeOAuthStatusQueryOptions = <TData = Awaited<ReturnType<typeof getYoutubeOAuthStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getYoutubeOAuthStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetYoutubeOAuthStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getYoutubeOAuthStatus>>> = ({ signal }) => getYoutubeOAuthStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getYoutubeOAuthStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetYoutubeOAuthStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getYoutubeOAuthStatus>>>
+export type GetYoutubeOAuthStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Check whether a Google account is connected for YouTube import
+ */
+
+export function useGetYoutubeOAuthStatus<TData = Awaited<ReturnType<typeof getYoutubeOAuthStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getYoutubeOAuthStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetYoutubeOAuthStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDisconnectYoutubeOAuthUrl = () => {
+
+
+
+
+  return `/api/imports/youtube-oauth`
+}
+
+/**
+ * @summary Disconnect the linked Google/YouTube account (removes stored tokens)
+ */
+export const disconnectYoutubeOAuth = async ( options?: Parameters<typeof customFetch>[1]): Promise<DisconnectYoutubeOAuth200> => {
+
+  return customFetch<DisconnectYoutubeOAuth200>(getDisconnectYoutubeOAuthUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDisconnectYoutubeOAuthMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectYoutubeOAuth>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectYoutubeOAuth>>, TError,void, TContext> => {
+
+const mutationKey = ['disconnectYoutubeOAuth'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectYoutubeOAuth>>, void> = () => {
+
+
+          return  disconnectYoutubeOAuth(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectYoutubeOAuthMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectYoutubeOAuth>>>
+
+    export type DisconnectYoutubeOAuthMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Disconnect the linked Google/YouTube account (removes stored tokens)
+ */
+export const useDisconnectYoutubeOAuth = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectYoutubeOAuth>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectYoutubeOAuth>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDisconnectYoutubeOAuthMutationOptions(options));
+    }
+
+export const getImportYoutubeWatchLaterUrl = () => {
+
+
+
+
+  return `/api/imports/youtube-watch-later`
+}
+
+/**
+ * @summary Fetch the authenticated user's Watch Later playlist and import all videos
+ */
+export const importYoutubeWatchLater = async ( options?: Parameters<typeof customFetch>[1]): Promise<ImportResult> => {
+
+  return customFetch<ImportResult>(getImportYoutubeWatchLaterUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getImportYoutubeWatchLaterMutationOptions = <TError = ErrorType<ImportYoutubeWatchLater401 | ImportYoutubeWatchLater502>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importYoutubeWatchLater>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importYoutubeWatchLater>>, TError,void, TContext> => {
+
+const mutationKey = ['importYoutubeWatchLater'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importYoutubeWatchLater>>, void> = () => {
+
+
+          return  importYoutubeWatchLater(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportYoutubeWatchLaterMutationResult = NonNullable<Awaited<ReturnType<typeof importYoutubeWatchLater>>>
+
+    export type ImportYoutubeWatchLaterMutationError = ErrorType<ImportYoutubeWatchLater401 | ImportYoutubeWatchLater502>
+
+    /**
+ * @summary Fetch the authenticated user's Watch Later playlist and import all videos
+ */
+export const useImportYoutubeWatchLater = <TError = ErrorType<ImportYoutubeWatchLater401 | ImportYoutubeWatchLater502>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importYoutubeWatchLater>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importYoutubeWatchLater>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getImportYoutubeWatchLaterMutationOptions(options));
     }
 
 export const getPostOnDemandRescueUrl = () => {

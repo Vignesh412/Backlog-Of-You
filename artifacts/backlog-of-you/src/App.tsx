@@ -1,4 +1,3 @@
-import { ReactNode } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { Toaster } from "@workspace/backlog-ds/components/ui/toaster"
 import { TooltipProvider } from "@workspace/backlog-ds/components/ui/tooltip"
@@ -16,6 +15,7 @@ import {
   Router as WouterRouter,
 } from "wouter"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ReactNode } from "react"
 
 const queryClient = new QueryClient({
   defaultOptions: {

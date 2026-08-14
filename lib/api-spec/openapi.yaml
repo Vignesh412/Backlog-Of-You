@@ -280,6 +280,92 @@ paths:
                   message:
                     type: string
 
+  /imports/youtube-oauth/start:
+    get:
+      operationId: startYoutubeOAuth
+      tags: [imports]
+      summary: Get the Google OAuth authorization URL to connect a YouTube account
+      responses:
+        "200":
+          description: Authorization URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YoutubeOAuthStartResult"
+        "500":
+          description: OAuth not configured
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+
+  /imports/youtube-oauth/status:
+    get:
+      operationId: getYoutubeOAuthStatus
+      tags: [imports]
+      summary: Check whether a Google account is connected for YouTube import
+      responses:
+        "200":
+          description: Connection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YoutubeOAuthStatus"
+
+  /imports/youtube-oauth:
+    delete:
+      operationId: disconnectYoutubeOAuth
+      tags: [imports]
+      summary: Disconnect the linked Google/YouTube account (removes stored tokens)
+      responses:
+        "200":
+          description: Disconnected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+
+  /imports/youtube-watch-later:
+    post:
+      operationId: importYoutubeWatchLater
+      tags: [imports]
+      summary: Fetch the authenticated user's Watch Later playlist and import all videos
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "401":
+          description: Not connected — user must complete OAuth first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+        "502":
+          description: YouTube API error
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+
   /rescue/on-demand:
     post:
       operationId: postOnDemandRescue
@@ -610,6 +696,24 @@ components:
       properties:
         content:
           type: string
+
+    YoutubeOAuthStartResult:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+
+    YoutubeOAuthStatus:
+      type: object
+      required: [connected, configured]
+      properties:
+        connected:
+          type: boolean
+        configured:
+          type: boolean
+        callbackUrl:
+          type: ["string", "null"]
 
     FeedbackInput:
       type: object

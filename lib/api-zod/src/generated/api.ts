@@ -226,6 +226,43 @@ export const RetryEnrichmentResponse = zod.object({
 
 
 /**
+ * @summary Get the Google OAuth authorization URL to connect a YouTube account
+ */
+export const StartYoutubeOAuthResponse = zod.object({
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Check whether a Google account is connected for YouTube import
+ */
+export const GetYoutubeOAuthStatusResponse = zod.object({
+  "connected": zod.boolean(),
+  "configured": zod.boolean(),
+  "callbackUrl": zod.string().nullish()
+})
+
+
+/**
+ * @summary Disconnect the linked Google/YouTube account (removes stored tokens)
+ */
+export const DisconnectYoutubeOAuthResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Fetch the authenticated user's Watch Later playlist and import all videos
+ */
+export const ImportYoutubeWatchLaterResponse = zod.object({
+  "imported": zod.number(),
+  "skipped": zod.number(),
+  "message": zod.string(),
+  "jobStarted": zod.boolean()
+})
+
+
+/**
  * @summary Pick an on-demand rescue item matching the user's available time
  */
 export const PostOnDemandRescueBody = zod.object({

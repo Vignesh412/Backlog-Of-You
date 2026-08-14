@@ -217,6 +217,17 @@ export interface YoutubeImportInput {
   content: string;
 }
 
+export interface YoutubeOAuthStartResult {
+  url: string;
+}
+
+export interface YoutubeOAuthStatus {
+  connected: boolean;
+  configured: boolean;
+  /** @nullable */
+  callbackUrl?: string | null;
+}
+
 export type FeedbackInputFeedback = typeof FeedbackInputFeedback[keyof typeof FeedbackInputFeedback];
 
 
@@ -266,6 +277,22 @@ export type ClearAllItems200 = {
 
 export type RetryEnrichment200 = {
   message: string;
+};
+
+export type StartYoutubeOAuth500 = {
+  error: string;
+};
+
+export type DisconnectYoutubeOAuth200 = {
+  message: string;
+};
+
+export type ImportYoutubeWatchLater401 = {
+  error: string;
+};
+
+export type ImportYoutubeWatchLater502 = {
+  error: string;
 };
 
 export type PostOnDemandRescue429 = {

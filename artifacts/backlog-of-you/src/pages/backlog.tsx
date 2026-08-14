@@ -166,7 +166,7 @@ export default function Backlog() {
                     // If it's a raw URL (enrichment gave up), prefer whySavedSummary if
                     // available, otherwise fall back to rawText.
                     const enrichmentPending = item.displayTitle === null && item.url !== null
-                    const titleIsRawUrl = item.displayTitle !== null && isRawUrl(item.displayTitle)
+                    const titleIsRawUrl = item.displayTitle != null && isRawUrl(item.displayTitle)
                     const title = enrichmentPending
                       ? null
                       : titleIsRawUrl
