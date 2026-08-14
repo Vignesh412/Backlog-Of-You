@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: The Backlog of You API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: items
+    description: Backlog item operations
+  - name: imports
+    description: Import operations
+  - name: rescue
+    description: Daily rescue operations
+  - name: stats
+    description: Stats and summary operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +32,440 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /items:
+    get:
+      operationId: listItems
+      tags: [items]
+      summary: List all backlog items
+      parameters:
+        - name: intentType
+          in: query
+          schema:
+            type: string
+            enum: [learn, build, buy, visit, watch, other]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [unrescued, rescued, done, dismissed, snoozed]
+        - name: limit
+          in: query
+          schema:
+            type: number
+        - name: offset
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: List of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BacklogItem"
+
+  /items/{id}:
+    get:
+      operationId: getItem
+      tags: [items]
+      summary: Get a single backlog item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BacklogItem"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteItem
+      tags: [items]
+      summary: Delete a backlog item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  /items/{id}/feedback:
+    post:
+      operationId: submitFeedback
+      tags: [items]
+      summary: Submit feedback on a rescued item (done, dismissed, snoozed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackInput"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BacklogItem"
+
+  /imports/bookmarks:
+    post:
+      operationId: importBookmarks
+      tags: [imports]
+      summary: Import browser bookmarks from HTML file content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookmarksInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /imports/github:
+    post:
+      operationId: importGithubStars
+      tags: [imports]
+      summary: Import GitHub starred repositories by username
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GithubImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /imports/manual:
+    post:
+      operationId: importManual
+      tags: [imports]
+      summary: Import a pasted list of URLs or text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /imports/youtube:
+    post:
+      operationId: importYoutube
+      tags: [imports]
+      summary: Import YouTube Watch Later URLs (pasted list or CSV)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/YoutubeImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /imports/status:
+    get:
+      operationId: getImportStatus
+      tags: [imports]
+      summary: Get categorization processing status
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportStatus"
+
+  /rescue/today:
+    get:
+      operationId: getTodayRescue
+      tags: [rescue]
+      summary: Get today's rescued item (runs curator if needed)
+      responses:
+        "200":
+          description: Today's rescue or null if none
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RescueWithItem"
+
+  /rescue/history:
+    get:
+      operationId: getRescueHistory
+      tags: [rescue]
+      summary: Get past rescue log entries
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Rescue history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RescueLog"
+
+  /rescue/{rescueId}/coach:
+    get:
+      operationId: getCoachHint
+      tags: [rescue]
+      summary: Get Coach Agent first-step hint for a rescue
+      parameters:
+        - name: rescueId
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Coach hint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachHint"
+
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Get bucket counts by intent type
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
+
+  /stats/buckets:
+    get:
+      operationId: getBuckets
+      tags: [stats]
+      summary: Get all items grouped by intent type with counts
+      responses:
+        "200":
+          description: Bucket breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BucketGroup"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    BacklogItem:
+      type: object
+      required: [id, rawText, source, status, createdAt]
+      properties:
+        id:
+          type: number
+        rawText:
+          type: string
+        url:
+          type: ["string", "null"]
+        source:
+          type: string
+          enum: [bookmarks, youtube, github, manual]
+        dateSaved:
+          type: ["string", "null"]
+        intentType:
+          type: ["string", "null"]
+          enum: [learn, build, buy, visit, watch, other, null]
+        effortLevel:
+          type: ["string", "null"]
+          enum: [quick, medium, deep, null]
+        whySavedSummary:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [unrescued, rescued, done, dismissed, snoozed]
+        lastRescuedAt:
+          type: ["string", "null"]
+        snoozeUntil:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    RescueLog:
+      type: object
+      required: [id, itemId, date, createdAt]
+      properties:
+        id:
+          type: number
+        itemId:
+          type: number
+        date:
+          type: string
+        curatorReasoning:
+          type: ["string", "null"]
+        userFeedback:
+          type: ["string", "null"]
+        coachHint:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    RescueWithItem:
+      type: object
+      required: [hasRescue]
+      properties:
+        hasRescue:
+          type: boolean
+        rescue:
+          $ref: "#/components/schemas/RescueLog"
+        item:
+          $ref: "#/components/schemas/BacklogItem"
+
+    CoachHint:
+      type: object
+      required: [hint]
+      properties:
+        hint:
+          type: string
+        cached:
+          type: boolean
+
+    StatsSummary:
+      type: object
+      required: [total, byStatus, byIntent]
+      properties:
+        total:
+          type: number
+        categorized:
+          type: number
+        pending:
+          type: number
+        byStatus:
+          type: object
+          additionalProperties:
+            type: number
+        byIntent:
+          type: object
+          additionalProperties:
+            type: number
+
+    BucketGroup:
+      type: object
+      required: [intentType, count, items]
+      properties:
+        intentType:
+          type: string
+        count:
+          type: number
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BacklogItem"
+
+    ImportResult:
+      type: object
+      required: [imported, skipped, message]
+      properties:
+        imported:
+          type: number
+        skipped:
+          type: number
+        message:
+          type: string
+        jobStarted:
+          type: boolean
+
+    ImportStatus:
+      type: object
+      required: [total, categorized, pending]
+      properties:
+        total:
+          type: number
+        categorized:
+          type: number
+        pending:
+          type: number
+        isProcessing:
+          type: boolean
+
+    BookmarksInput:
+      type: object
+      required: [htmlContent]
+      properties:
+        htmlContent:
+          type: string
+
+    GithubImportInput:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+
+    ManualImportInput:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+
+    YoutubeImportInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    FeedbackInput:
+      type: object
+      required: [feedback]
+      properties:
+        feedback:
+          type: string
+          enum: [done, dismissed, snoozed]
