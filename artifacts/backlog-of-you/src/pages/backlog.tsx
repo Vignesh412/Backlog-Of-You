@@ -6,7 +6,7 @@ import {
   useClearAllItems,
 } from "@workspace/api-client-react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/backlog-ds/components/ui/accordion"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,10 +17,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
+} from "@workspace/backlog-ds/components/ui/alert-dialog"
+import { Button } from "@workspace/backlog-ds/components/ui/button"
 import { Loader2, ExternalLink, Trash2 } from "lucide-react"
-import { useToast } from "@/hooks/use-toast"
+import { useToast } from "@workspace/backlog-ds/hooks/use-toast"
 
 function ItemThumbnail({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false)

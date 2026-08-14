@@ -10,13 +10,13 @@ import {
   getGetImportStatusQueryKey
 } from "@workspace/api-client-react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/backlog-ds/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/backlog-ds/components/ui/tabs"
+import { Button } from "@workspace/backlog-ds/components/ui/button"
+import { Input } from "@workspace/backlog-ds/components/ui/input"
+import { Textarea } from "@workspace/backlog-ds/components/ui/textarea"
 import { Upload, Github, Youtube, PenLine, Loader2 } from "lucide-react"
-import { useToast } from "@/hooks/use-toast"
+import { useToast } from "@workspace/backlog-ds/hooks/use-toast"
 import { useLocation } from "wouter"
 
 export default function ImportPage() {
@@ -53,7 +53,7 @@ export default function ImportPage() {
     }
   }, [status, isImporting, setLocation, toast])
 
-  const onImportSuccess = (result: { imported: number; jobStarted: boolean }) => {
+  const onImportSuccess = (result: { imported: number; jobStarted?: boolean }) => {
     if (result.imported === 0) {
       toast({ title: "Nothing new", description: "All items were already in your backlog." })
       return

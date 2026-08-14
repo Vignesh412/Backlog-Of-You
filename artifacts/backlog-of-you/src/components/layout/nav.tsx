@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter"
-import { cn } from "@/lib/utils"
+import { cn } from "@workspace/backlog-ds/lib/utils"
 
 export function Nav() {
   const [location] = useLocation()

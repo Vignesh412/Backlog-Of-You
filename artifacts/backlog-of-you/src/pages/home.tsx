@@ -1,6 +1,6 @@
 import { motion } from "framer-motion"
 import { useGetTodayRescue, useSubmitFeedback, getGetTodayRescueQueryKey, useGetCoachHint } from "@workspace/api-client-react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@workspace/backlog-ds/components/ui/button"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "wouter"
 import { useState } from "react"
