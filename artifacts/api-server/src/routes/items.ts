@@ -38,6 +38,12 @@ router.get("/items", async (req, res) => {
   res.json(items.map(itemToResponse));
 });
 
+// DELETE /items  — clear entire backlog
+router.delete("/items", async (_req, res) => {
+  const deleted = await db.delete(itemsTable).returning({ id: itemsTable.id });
+  res.json({ deleted: deleted.length });
+});
+
 // GET /items/:id
 router.get("/items/:id", async (req, res) => {
   const parsed = GetItemParams.safeParse(req.params);

@@ -205,6 +205,10 @@ export const ListItemsStatus = {
   snoozed: 'snoozed',
 } as const;
 
+export type ClearAllItems200 = {
+  deleted: number;
+};
+
 export type GetRescueHistoryParams = {
 limit?: number;
 };

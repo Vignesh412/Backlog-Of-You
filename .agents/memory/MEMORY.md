@@ -1,0 +1,1 @@
+- [Backlog of You Design System](design-system.md) — extracted DS at `artifacts/backlog-ds`; amber primary #d38c45, warm paper bg, Fraunces serif / DM Sans; ask before applying to any screens.

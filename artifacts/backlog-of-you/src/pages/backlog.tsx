@@ -1,8 +1,26 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { useGetBuckets, getGetBucketsQueryKey } from "@workspace/api-client-react"
+import {
+  useGetBuckets,
+  getGetBucketsQueryKey,
+  useClearAllItems,
+} from "@workspace/api-client-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Loader2, ExternalLink } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Loader2, ExternalLink, Trash2 } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
 
 function ItemThumbnail({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false)
@@ -25,11 +43,27 @@ const EFFORT_LABELS: Record<string, string> = {
 }
 
 export default function Backlog() {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
   const { data: buckets, isLoading } = useGetBuckets({
-    query: {
-      queryKey: getGetBucketsQueryKey()
-    }
+    query: { queryKey: getGetBucketsQueryKey() }
   })
+  const clearAll = useClearAllItems()
+
+  const handleClear = () => {
+    clearAll.mutate(undefined, {
+      onSuccess: ({ deleted }) => {
+        queryClient.invalidateQueries({ queryKey: getGetBucketsQueryKey() })
+        toast({
+          title: "Backlog cleared",
+          description: `${deleted} item${deleted !== 1 ? "s" : ""} removed.`,
+        })
+      },
+      onError: () => {
+        toast({ variant: "destructive", title: "Couldn't clear backlog", description: "Please try again." })
+      },
+    })
+  }
 
   if (isLoading) {
     return (
@@ -48,6 +82,8 @@ export default function Backlog() {
     )
   }
 
+  const totalItems = buckets.reduce((sum, b) => sum + b.count, 0)
+
   return (
     <div className="container mx-auto px-4 md:px-8 py-12 md:py-24 max-w-4xl">
       <motion.div
@@ -56,9 +92,41 @@ export default function Backlog() {
         transition={{ duration: 0.6 }}
         className="space-y-12"
       >
-        <div className="space-y-4">
-          <h1 className="text-4xl font-serif">The Archive</h1>
-          <p className="text-lg text-muted-foreground">Everything you've saved, waiting patiently for its day.</p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-4xl font-serif">The Archive</h1>
+            <p className="text-muted-foreground">Everything you've saved, waiting patiently for its day.</p>
+          </div>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 mt-1 gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear all
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Clear your entire backlog?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete all {totalItems} item{totalItems !== 1 ? "s" : ""} — including history and coach hints. There's no undo.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleClear}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Yes, clear everything
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
 
         <Accordion type="multiple" className="w-full">
@@ -87,7 +155,6 @@ export default function Backlog() {
                         key={item.id}
                         className="group flex items-start gap-4 p-4 rounded-lg hover:bg-secondary/30 transition-colors"
                       >
-                        {/* Thumbnail */}
                         {item.displayImageUrl && (
                           <ItemThumbnail src={item.displayImageUrl} alt={title} />
                         )}

@@ -1,0 +1,19 @@
+kind = "design-system"
+previewPath = "/backlog-ds/"
+title = "Backlog of You — Design System"
+description = "The visual language for The Backlog of You: warm paper tones, amber accents, Fraunces serif headings, DM Sans body copy, and a reflective, unhurried interaction style."
+version = "1.0.0"
+id = "artifacts/backlog-ds"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/backlog-ds/" ]
+localPort = 19817
+
+[services.development]
+run = "pnpm --filter @workspace/backlog-ds run dev"
+
+[services.env]
+PORT = "19817"
+BASE_PATH = "/backlog-ds/"

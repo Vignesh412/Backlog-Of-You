@@ -23,6 +23,7 @@ import type {
   BacklogItem,
   BookmarksInput,
   BucketGroup,
+  ClearAllItems200,
   CoachHint,
   FeedbackInput,
   GetRescueHistoryParams,
@@ -226,6 +227,77 @@ export function useListItems<TData = Awaited<ReturnType<typeof listItems>>, TErr
 
 
 
+
+export const getClearAllItemsUrl = () => {
+
+
+
+
+  return `/api/items`
+}
+
+/**
+ * @summary Delete all backlog items
+ */
+export const clearAllItems = async ( options?: Parameters<typeof customFetch>[1]): Promise<ClearAllItems200> => {
+
+  return customFetch<ClearAllItems200>(getClearAllItemsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearAllItemsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearAllItems>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearAllItems>>, TError,void, TContext> => {
+
+const mutationKey = ['clearAllItems'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearAllItems>>, void> = () => {
+
+
+          return  clearAllItems(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearAllItemsMutationResult = NonNullable<Awaited<ReturnType<typeof clearAllItems>>>
+
+    export type ClearAllItemsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete all backlog items
+ */
+export const useClearAllItems = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearAllItems>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof clearAllItems>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearAllItemsMutationOptions(options));
+    }
 
 export const getGetItemUrl = (id: number,) => {
 

@@ -47,6 +47,14 @@ export const ListItemsResponse = zod.array(ListItemsResponseItem)
 
 
 /**
+ * @summary Delete all backlog items
+ */
+export const ClearAllItemsResponse = zod.object({
+  "deleted": zod.number()
+})
+
+
+/**
  * @summary Get a single backlog item
  */
 export const GetItemParams = zod.object({

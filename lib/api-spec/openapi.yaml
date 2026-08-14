@@ -67,6 +67,22 @@ paths:
                 items:
                   $ref: "#/components/schemas/BacklogItem"
 
+    delete:
+      operationId: clearAllItems
+      tags: [items]
+      summary: Delete all backlog items
+      responses:
+        "200":
+          description: Cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted:
+                    type: number
+
   /items/{id}:
     get:
       operationId: getItem
