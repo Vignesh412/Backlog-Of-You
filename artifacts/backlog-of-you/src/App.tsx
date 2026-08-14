@@ -7,6 +7,7 @@ import Home from "@/pages/home"
 import Backlog from "@/pages/backlog"
 import HistoryPage from "@/pages/history"
 import ImportPage from "@/pages/import"
+import VideoPage from "@/pages/video"
 import { Nav } from "@/components/layout/nav"
 import {
   Route,
@@ -26,6 +27,17 @@ const queryClient = new QueryClient({
 })
 
 function Router() {
+  const [location] = useLocation();
+  const isVideo = location === "/video";
+
+  if (isVideo) {
+    return (
+      <RoutedErrorBoundary>
+        <VideoPage />
+      </RoutedErrorBoundary>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col font-sans">
       <Nav />
@@ -36,6 +48,7 @@ function Router() {
             <Route path="/backlog" component={Backlog} />
             <Route path="/history" component={HistoryPage} />
             <Route path="/import" component={ImportPage} />
+            <Route path="/video" component={VideoPage} />
             <Route component={NotFound} />
           </Switch>
         </RoutedErrorBoundary>
