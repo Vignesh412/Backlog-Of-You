@@ -4,7 +4,8 @@
 
 **Product category:** Intention closure engine  
 **Primary promise:** Stop managing your backlog. Start closing it.  
-**Version documented:** Current local MVP
+**Version documented:** Current GitHub MVP, August 2026
+**Repository:** [Vignesh412/Backlog-Of-You](https://github.com/Vignesh412/Backlog-Of-You)
 
 ---
 
@@ -273,16 +274,31 @@ LlamaParse participates in PDF parsing. Mem0 remains outside the research eviden
 1. A PDF is uploaded.
 2. LlamaParse extracts page-preserved Markdown when configured.
 3. A local parser is used as a fallback if cloud parsing is unavailable.
-4. Text is divided into page- and section-aware semantic chunks.
-5. Chunks and metadata are persisted.
+4. Pages are divided into sections using detected research headings.
+5. Each section is split on sentence boundaries into chunks targeting approximately 260 words, with a maximum of 420 words.
+6. The section heading is prepended to the chunk text before embedding.
+7. Chunks, page references, section metadata, text, and embeddings are persisted.
+
+### Embedding and vector storage
+
+The API server embeds chunks with OpenAI `text-embedding-3-small`:
+
+- Embedding size: 768 dimensions
+- Batch size: up to 64 chunks per request
+- Embedded input: section heading followed by the chunk text
+- Query embedding: generated with the same model and dimensions
+
+Embeddings are currently stored as numeric arrays in a PostgreSQL `JSONB` column. Retrieval loads the stored candidates, applies optional paper and section filters, calculates cosine similarity in application code, sorts the results, and returns the top matches.
+
+This is real embedding-based retrieval, but it is not currently backed by a PostgreSQL `pgvector` column or approximate-nearest-neighbour index. Native vector storage and indexing are scaling improvements, not completed MVP capabilities.
 
 ### Retrieval and analysis
 
 The current architecture supports:
 
 - OpenAI `text-embedding-3-small` embeddings
-- Persistent PostgreSQL embedding storage
-- Cosine similarity retrieval
+- Persistent PostgreSQL `JSONB` embedding storage
+- Application-level cosine similarity retrieval
 - Paper and section metadata filters
 - Query decomposition
 - Structured claim extraction
@@ -294,9 +310,11 @@ The current architecture supports:
 - Evidence-gated reading recommendations
 - Abstention when verified evidence is insufficient
 
-### Role of LlamaIndex
+### Role of LlamaIndex and LlamaCloud
 
-The current LlamaIndex integration uses LlamaParse for reliable PDF extraction with page preservation. The application’s own research pipeline performs chunking, embedding, retrieval, claim analysis, verification, and persistence.
+The current integration uses the `@llamaindex/llama-cloud` client to access LlamaParse for PDF extraction with page preservation. The application’s own research pipeline performs section detection, chunking, OpenAI embedding, cosine retrieval, claim analysis, verification, and persistence.
+
+The current MVP should therefore not claim that LlamaIndex itself owns the retrieval or indexing layer. Its implemented role is LlamaCloud/LlamaParse document parsing.
 
 ### Consumer presentation
 
@@ -389,9 +407,75 @@ Implemented in the current application:
 
 The harness executes completion-type and minimum-path cases directly against production logic. Retrieval and citation measurements use persisted research data, while clustering and abstention remain visibly unscored until labeled datasets exist. Retrieval cases entered by a developer are retained locally between evaluation runs.
 
+### What the currently displayed evaluation numbers mean
+
+The cinematic walkthrough presents three executable MVP checks:
+
+| Result | What it measures | Data source |
+|---|---|---|
+| 6/6 | Learn, Decide, Make, and Do resource-to-criterion compatibility rules | Six hand-written cases executed against production optimizer logic |
+| 4/4 | Selected actions match the manually curated minimum-path baseline | A four-action gold path for the seeded RAG-evaluation intention |
+| 90% | Estimated time avoided by selecting the 37-minute path instead of consuming all 21 resources | 37 selected minutes compared with 368 seeded total minutes |
+
+These values are computed by the project and are not arbitrary display placeholders. However, they use a curated seeded scenario and should be described as **MVP deterministic checks**, not general proof of AI quality.
+
+The following remain unscored until sufficient labeled, persisted cases exist:
+
+- Intention clustering accuracy
+- Relevant-evidence Recall@5
+- Citation support rate
+- Correct abstention
+
+The evaluation UI deliberately reports “Not scored” or “Not enough test data” instead of manufacturing percentages.
+
 ---
 
-## 12. Current limitations and next product work
+## 12. Cinematic walkthrough and live demo
+
+The project includes a self-contained cinematic HTML walkthrough:
+
+[`walkthrough/the-backlog-of-you-walkthrough.html`](../walkthrough/the-backlog-of-you-walkthrough.html)
+
+The walkthrough currently covers:
+
+1. The product name and promise: **“Remember why you saved it. Finish what you started.”**
+2. Mixed-resource ingestion.
+3. Intention discovery.
+4. Learn, Decide, Make, and Do completion criteria.
+5. Evidence-backed coverage and minimum-path selection.
+6. Meaningful progress records rather than empty completion checkboxes.
+7. Mem0 progress recall.
+8. LlamaParse, chunking, embedding, PostgreSQL evidence storage, and verification architecture.
+9. How AI coding tools accelerated prompting, implementation, testing, and iteration.
+10. The failure where reading incorrectly completed a Do criterion and the outcome-specific rule used to correct it.
+11. The executable MVP evaluation checks described above.
+12. Human-controlled closure and the final closed-loop result.
+
+### Walkthrough controls
+
+- **Start walkthrough:** retains the branded introduction for approximately 5.5 seconds, then begins autoplay.
+- **Right arrow:** starts immediately from the first product screen or advances manually.
+- **Left arrow:** returns to the previous screen.
+- **Pause/play:** pauses or resumes autoplay.
+- **Fullscreen:** enters or exits fullscreen presentation mode.
+- **Live demonstration CTA:** opens `http://localhost:25529/` in a new tab.
+
+The current walkthrough contains 21 timed screens and runs for approximately four minutes in autoplay, plus the optional introduction. For a strict five-minute presentation that must also include a meaningful live demonstration, the presenter should use manual navigation to skip secondary scenes or produce a shorter presentation cut.
+
+### What “live demonstration” means
+
+Screenshots inside the walkthrough explain the product but do not count as the live result. The final CTA should hand off to the running application, where the presenter demonstrates at least one real interaction—for example:
+
+1. Open the active intention.
+2. Show the shortest path changing with the available-time control.
+3. Open a clickable source.
+4. Record a Decide, Make, Learn, or Do outcome.
+5. Show the recorded detail attached to the criterion.
+6. Close or reopen the intention and show retained progress.
+
+---
+
+## 13. Current limitations and next product work
 
 The following areas should be treated as next-stage work rather than fully solved claims:
 
@@ -404,10 +488,13 @@ The following areas should be treated as next-stage work rather than fully solve
 - Saved URLs may not always contain full content; evidence-backed analysis requires ingestion of the underlying content or PDF.
 - Processing and integration failures need consistent retry and recovery controls.
 - Recommendation explanations should continue to be tested for specificity, accuracy, and consumer clarity.
+- Embeddings are stored in `JSONB`, and cosine similarity currently scans candidate rows in application code; production scale requires `pgvector` or another indexed vector store.
+- The executable 6/6, 4/4, and 90% checks use one curated seeded scenario and do not establish generalization across users or domains.
+- The four-minute walkthrough leaves limited time for a live demonstration within a strict five-minute presentation.
 
 ---
 
-## 13. Product success measures
+## 14. Product success measures
 
 Useful measures should reflect closure rather than content consumption:
 
@@ -426,7 +513,7 @@ Vanity metrics such as links saved, time spent in the app, or pages viewed shoul
 
 ---
 
-## 14. Product language guide
+## 15. Product language guide
 
 ### Preferred language
 
@@ -458,6 +545,6 @@ Technical language belongs in developer documentation and evaluation APIs, not i
 
 ---
 
-## 15. One-sentence definition
+## 16. One-sentence definition
 
 > The Backlog of You turns saved resources into unfinished intentions, shows what done could mean, and recommends the smallest evidence-backed path the user can take to close each loop.
