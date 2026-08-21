@@ -156,7 +156,7 @@ The developer evaluation view contains deterministic MVP checks for completion-t
 
 ## Walkthrough and test material
 
-- [Cinematic product walkthrough](walkthrough/the-backlog-of-you-walkthrough.html)
+- [Product walkthrough](walkthrough/the-backlog-of-you-walkthrough.html)
 - [Product documentation](docs/PRODUCT_DOCUMENTATION.md)
 - [Research evaluation PDFs](test-data/README.md)
 
@@ -170,10 +170,9 @@ artifacts/api-server/       API, RAG pipeline, evaluation, and integrations
 lib/db/                     PostgreSQL schema and database access
 docs/                       Product documentation
 test-data/                  Real papers used for research-path testing
-walkthrough/                Cinematic HTML product walkthrough
+walkthrough/                HTML product walkthrough
 ```
 
 ## Current scaling note
 
 The MVP stores embeddings in `JSONB` and calculates cosine similarity in application code. A production-scale deployment should migrate this path to `pgvector` or another indexed vector store and validate behavior against a broader labeled evaluation set.
-
