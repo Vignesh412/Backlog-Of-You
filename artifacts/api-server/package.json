@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
-    "start": "node --enable-source-maps ./dist/index.mjs",
+    "start": "node --env-file-if-exists=.env --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@google/genai": "^1.44.0",
+    "@llamaindex/llama-cloud": "^2.14.0",
     "@types/connect-pg-simple": "^7.0.3",
     "@types/express-session": "^1.19.0",
     "@workspace/api-zod": "workspace:*",
@@ -23,9 +24,11 @@
     "drizzle-orm": "catalog:",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "mem0ai": "^3.1.6",
     "openai": "^6.27.0",
     "p-limit": "^7.3.0",
     "p-retry": "^7.1.1",
+    "pdf-parse": "^2.4.5",
     "pino": "^9.14.0",
     "pino-http": "^10.5.0"
   },

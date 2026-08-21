@@ -69,6 +69,14 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    proxy: {
+      // In production the API is mounted on the same origin. During local
+      // development it runs as a separate workspace service on port 8080.
+      '/api': {
+        target: process.env.API_URL ?? 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
     fs: {
       strict: true,
     },

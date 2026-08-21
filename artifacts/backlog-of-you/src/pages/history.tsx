@@ -2,9 +2,12 @@ import { motion } from "framer-motion"
 import { useGetRescueHistory, getGetRescueHistoryQueryKey } from "@workspace/api-client-react"
 import { format } from "date-fns"
 import { Loader2, ExternalLink } from "lucide-react"
+import { useResearchState } from "@/features/research/store"
 
 export default function HistoryPage() {
-  const { data: history, isLoading } = useGetRescueHistory(
+  const { state: researchState } = useResearchState()
+  const researchActivity = researchState.activity ?? []
+  const { data: historyResponse, isLoading, isError } = useGetRescueHistory(
     { limit: 50 },
     {
       query: {
@@ -12,6 +15,8 @@ export default function HistoryPage() {
       }
     }
   )
+  const history = Array.isArray(historyResponse) ? historyResponse : []
+  const apiUnavailable = isError || (historyResponse !== undefined && !Array.isArray(historyResponse))
 
   if (isLoading) {
     return (
@@ -21,7 +26,7 @@ export default function HistoryPage() {
     )
   }
 
-  if (!history || history.length === 0) {
+  if ((apiUnavailable || history.length === 0) && researchActivity.length === 0) {
     return (
       <div className="container mx-auto px-4 md:px-8 py-16 max-w-3xl text-center">
         <h1 className="text-3xl font-serif mb-4">No history yet.</h1>
@@ -44,6 +49,20 @@ export default function HistoryPage() {
         </div>
 
         <div className="space-y-12">
+          {researchActivity.map((activity, i) => (
+            <motion.div key={activity.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.5 }}>
+              <div className="md:grid md:grid-cols-[6rem_1fr] md:gap-8 md:items-start">
+                <div className="mb-3 md:mb-0 md:text-right md:pt-1.5">
+                  <span className="text-sm text-muted-foreground/70 font-medium tabular-nums">{format(new Date(activity.date), "MMM d")}</span>
+                  <span className="md:block md:mt-1 text-xs uppercase tracking-widest text-primary/60">Research</span>
+                </div>
+                <div className="space-y-2 border-l border-border/30 pl-6 md:pl-8">
+                  {activity.paperId ? <a href={`/research/paper/${activity.paperId}`} className="text-xl md:text-2xl font-serif leading-snug hover:text-primary transition-colors">{activity.title}</a> : <h2 className="text-xl md:text-2xl font-serif leading-snug">{activity.title}</h2>}
+                  <p className="text-sm text-muted-foreground leading-relaxed">{activity.detail}</p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
           {history.map((log, i) => {
             const title = log.itemTitle
             const feedbackLabel =

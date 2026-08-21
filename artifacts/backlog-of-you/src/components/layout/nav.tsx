@@ -12,7 +12,7 @@ export function Nav() {
             The Backlog of You
           </span>
         </Link>
-        <nav className="flex items-center gap-6 text-sm font-medium text-muted-foreground">
+        <nav className="flex items-center gap-3 sm:gap-6 text-sm font-medium text-muted-foreground overflow-x-auto">
           <Link
             href="/"
             className={cn(
@@ -23,22 +23,31 @@ export function Nav() {
             Today
           </Link>
           <Link
-            href="/backlog"
+            href="/intentions"
             className={cn(
               "transition-colors hover:text-foreground",
-              location === "/backlog" ? "text-foreground" : ""
+              location.startsWith("/intentions") ? "text-foreground" : ""
             )}
           >
-            Backlog
+            Intentions
           </Link>
           <Link
-            href="/history"
+            href="/inbox"
             className={cn(
               "transition-colors hover:text-foreground",
-              location === "/history" ? "text-foreground" : ""
+              location === "/inbox" ? "text-foreground" : ""
             )}
           >
-            History
+            Inbox
+          </Link>
+          <Link
+            href="/closed"
+            className={cn(
+              "transition-colors hover:text-foreground",
+              location === "/closed" ? "text-foreground" : ""
+            )}
+          >
+            Closed
           </Link>
           <Link
             href="/import"
@@ -47,7 +56,7 @@ export function Nav() {
               location === "/import" ? "bg-secondary text-foreground" : ""
             )}
           >
-            Import
+            Add
           </Link>
         </nav>
       </div>

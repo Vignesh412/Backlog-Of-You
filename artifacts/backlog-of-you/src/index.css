@@ -1,5 +1,15 @@
 @import "@workspace/backlog-ds/styles.css";
 
+:root {
+  /* Keep the warm neutral palette while meeting a more comfortable reading
+     contrast on the paper background. */
+  --muted-foreground: 28 5% 38%;
+}
+
+.dark {
+  --muted-foreground: 33 10% 74%;
+}
+
 html {
   scroll-padding-top: 4rem; /* height of sticky nav */
 }
