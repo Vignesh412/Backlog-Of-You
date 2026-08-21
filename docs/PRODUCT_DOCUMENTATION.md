@@ -409,7 +409,7 @@ The harness executes completion-type and minimum-path cases directly against pro
 
 ### What the currently displayed evaluation numbers mean
 
-The cinematic walkthrough presents three executable MVP checks:
+The developer evaluation harness reports three executable MVP checks:
 
 | Result | What it measures | Data source |
 |---|---|---|
@@ -430,52 +430,7 @@ The evaluation UI deliberately reports “Not scored” or “Not enough test da
 
 ---
 
-## 12. Cinematic walkthrough and live demo
-
-The project includes a self-contained cinematic HTML walkthrough:
-
-[`walkthrough/the-backlog-of-you-walkthrough.html`](../walkthrough/the-backlog-of-you-walkthrough.html)
-
-The walkthrough currently covers:
-
-1. The product name and promise: **“Remember why you saved it. Finish what you started.”**
-2. Mixed-resource ingestion.
-3. Intention discovery.
-4. Learn, Decide, Make, and Do completion criteria.
-5. Evidence-backed coverage and minimum-path selection.
-6. Meaningful progress records rather than empty completion checkboxes.
-7. Mem0 progress recall.
-8. LlamaParse, chunking, embedding, PostgreSQL evidence storage, and verification architecture.
-9. How AI coding tools accelerated prompting, implementation, testing, and iteration.
-10. The failure where reading incorrectly completed a Do criterion and the outcome-specific rule used to correct it.
-11. The executable MVP evaluation checks described above.
-12. Human-controlled closure and the final closed-loop result.
-
-### Walkthrough controls
-
-- **Start walkthrough:** retains the branded introduction for approximately 5.5 seconds, then begins autoplay.
-- **Right arrow:** starts immediately from the first product screen or advances manually.
-- **Left arrow:** returns to the previous screen.
-- **Pause/play:** pauses or resumes autoplay.
-- **Fullscreen:** enters or exits fullscreen presentation mode.
-- **Live demonstration CTA:** opens `http://localhost:25529/` in a new tab.
-
-The current walkthrough contains 21 timed screens and runs for approximately four minutes in autoplay, plus the optional introduction. For a strict five-minute presentation that must also include a meaningful live demonstration, the presenter should use manual navigation to skip secondary scenes or produce a shorter presentation cut.
-
-### What “live demonstration” means
-
-Screenshots inside the walkthrough explain the product but do not count as the live result. The final CTA should hand off to the running application, where the presenter demonstrates at least one real interaction—for example:
-
-1. Open the active intention.
-2. Show the shortest path changing with the available-time control.
-3. Open a clickable source.
-4. Record a Decide, Make, Learn, or Do outcome.
-5. Show the recorded detail attached to the criterion.
-6. Close or reopen the intention and show retained progress.
-
----
-
-## 13. Current limitations and next product work
+## 12. Current limitations and next product work
 
 The following areas should be treated as next-stage work rather than fully solved claims:
 
@@ -490,11 +445,10 @@ The following areas should be treated as next-stage work rather than fully solve
 - Recommendation explanations should continue to be tested for specificity, accuracy, and consumer clarity.
 - Embeddings are stored in `JSONB`, and cosine similarity currently scans candidate rows in application code; production scale requires `pgvector` or another indexed vector store.
 - The executable 6/6, 4/4, and 90% checks use one curated seeded scenario and do not establish generalization across users or domains.
-- The four-minute walkthrough leaves limited time for a live demonstration within a strict five-minute presentation.
 
 ---
 
-## 14. Product success measures
+## 13. Product success measures
 
 Useful measures should reflect closure rather than content consumption:
 
@@ -513,7 +467,7 @@ Vanity metrics such as links saved, time spent in the app, or pages viewed shoul
 
 ---
 
-## 15. Product language guide
+## 14. Product language guide
 
 ### Preferred language
 
@@ -545,6 +499,6 @@ Technical language belongs in developer documentation and evaluation APIs, not i
 
 ---
 
-## 16. One-sentence definition
+## 15. One-sentence definition
 
 > The Backlog of You turns saved resources into unfinished intentions, shows what done could mean, and recommends the smallest evidence-backed path the user can take to close each loop.
