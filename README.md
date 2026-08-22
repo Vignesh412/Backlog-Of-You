@@ -152,7 +152,15 @@ pnpm run typecheck
 pnpm run build
 ```
 
+Run the compact success and failure-prevention evaluation set with:
+
+```bash
+pnpm run eval
+```
+
 The developer evaluation view contains deterministic MVP checks for completion-type compatibility and minimum-path selection. The displayed 6/6, 4/4, and 90% results come from the seeded RAG-evaluation scenario; they are not claims of general model accuracy. Intention clustering, Recall@5, citation support, and abstention remain unscored until enough labeled cases exist.
+
+The committed [evaluation set](evals/README.md) includes both positive examples and negative cases that must be rejected. Its CLI runner exits with a failure status when actual behavior differs from the expected result.
 
 ## Walkthrough and test material
 
@@ -169,6 +177,7 @@ artifacts/backlog-of-you/   Consumer web application
 artifacts/api-server/       API, RAG pipeline, evaluation, and integrations
 lib/db/                     PostgreSQL schema and database access
 docs/                       Product documentation
+evals/                      Reproducible success and failure examples
 test-data/                  Real papers used for research-path testing
 walkthrough/                HTML product walkthrough
 ```

@@ -1,0 +1,67 @@
+{
+  "name": "The Backlog of You — compact completion evaluation",
+  "version": 1,
+  "description": "Seeded success and failure-prevention cases for outcome-aware resource matching and minimum-path selection.",
+  "compatibilityCases": [
+    {
+      "id": "decide-from-metrics-guide",
+      "exampleType": "success",
+      "resourceId": "article-retrieval-metrics",
+      "criterionId": "retrieval",
+      "expected": true,
+      "reason": "A decision-oriented metrics guide can support choosing retrieval-quality metrics."
+    },
+    {
+      "id": "reading-cannot-complete-run",
+      "exampleType": "failure_prevention",
+      "resourceId": "article-retrieval-metrics",
+      "criterionId": "implementation",
+      "expected": false,
+      "reason": "Reading about metrics must not complete a criterion that requires running an evaluation."
+    },
+    {
+      "id": "dataset-can-complete-build",
+      "exampleType": "success",
+      "resourceId": "dataset-beir",
+      "criterionId": "evaluation-data",
+      "expected": true,
+      "reason": "The BEIR dataset action explicitly creates the required evaluation artifact."
+    },
+    {
+      "id": "dataset-cannot-complete-run",
+      "exampleType": "failure_prevention",
+      "resourceId": "dataset-beir",
+      "criterionId": "implementation",
+      "expected": false,
+      "reason": "Creating a dataset is not evidence that the automated evaluation was run."
+    },
+    {
+      "id": "quickstart-can-complete-run",
+      "exampleType": "success",
+      "resourceId": "article-ragas-quickstart",
+      "criterionId": "implementation",
+      "expected": true,
+      "reason": "The quickstart defines a runnable action and can support the Do outcome."
+    },
+    {
+      "id": "paper-cannot-complete-build",
+      "exampleType": "failure_prevention",
+      "resourceId": "paper-ragas",
+      "criterionId": "evaluation-data",
+      "expected": false,
+      "reason": "Reading the RAGAS paper does not prove that the user created an evaluation dataset."
+    }
+  ],
+  "minimumPathCase": {
+    "id": "seeded-rag-evaluation-minimum-path",
+    "intentionId": "rag-evaluation",
+    "expectedResourceIds": [
+      "article-retrieval-metrics",
+      "dataset-beir",
+      "article-langsmith-ragas",
+      "article-ragas-quickstart"
+    ],
+    "expectedMinutes": 37,
+    "reason": "The selected actions cover all four unfinished outcomes with the curated minimum sufficient path."
+  }
+}
