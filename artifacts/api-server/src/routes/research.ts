@@ -15,6 +15,7 @@ import {
   parsePastedText,
   parsePdf,
   retrieveEvidence,
+  retrieveEvidenceWithMode,
 } from "../lib/research/pipeline";
 import {
   evaluatePersistedVerification,
@@ -26,6 +27,7 @@ import {
   recallUserContext,
   rememberUserContext,
 } from "../lib/memory";
+import { answerGroundedQuestion } from "../lib/research/chat";
 
 const router = Router();
 const numericId = (value: string) => {
@@ -101,6 +103,132 @@ router.post("/research/memory/search", async (req, res) => {
       topK: Number(req.body?.topK) || 5,
     }),
   );
+});
+
+router.post("/research/chat", async (req, res) => {
+  const question =
+    typeof req.body?.question === "string"
+      ? req.body.question.trim().slice(0, 2000)
+      : "";
+  if (question.length < 3) {
+    res.status(400).json({ error: "Ask a question about your saved sources" });
+    return;
+  }
+  const rawIntention = req.body?.intention;
+  const intention =
+    rawIntention &&
+    typeof rawIntention.id === "string" &&
+    typeof rawIntention.title === "string" &&
+    typeof rawIntention.purpose === "string"
+      ? {
+          id: rawIntention.id.slice(0, 200),
+          title: rawIntention.title.slice(0, 500),
+          purpose: rawIntention.purpose.slice(0, 2000),
+          criteria: Array.isArray(rawIntention.criteria)
+            ? rawIntention.criteria
+                .filter(
+                  (item: unknown): item is Record<string, unknown> =>
+                    Boolean(item) && typeof item === "object",
+                )
+                .filter(
+                  (item: Record<string, unknown>) =>
+                    typeof item.id === "string" &&
+                    typeof item.description === "string",
+                )
+                .slice(0, 30)
+                .map((item: Record<string, unknown>) => ({
+                  id: String(item.id).slice(0, 200),
+                  description: String(item.description).slice(0, 1000),
+                  status:
+                    typeof item.status === "string"
+                      ? item.status.slice(0, 100)
+                      : undefined,
+                }))
+            : [],
+        }
+      : undefined;
+  const history = Array.isArray(req.body?.history)
+    ? req.body.history
+        .filter(
+          (item: unknown): item is Record<string, unknown> =>
+            Boolean(item) && typeof item === "object",
+        )
+        .filter(
+          (item: Record<string, unknown>) =>
+            (item.role === "user" || item.role === "assistant") &&
+            typeof item.content === "string",
+        )
+        .slice(-8)
+        .map((item: Record<string, unknown>) => ({
+          role: item.role as "user" | "assistant",
+          content: String(item.content).slice(0, 2000),
+        }))
+    : [];
+  const rawResource = req.body?.resource;
+  const resource =
+    rawResource &&
+    typeof rawResource.id === "string" &&
+    typeof rawResource.title === "string"
+      ? {
+          id: rawResource.id.slice(0, 200),
+          title: rawResource.title.slice(0, 1000),
+          url:
+            typeof rawResource.url === "string"
+              ? rawResource.url.slice(0, 2000)
+              : undefined,
+          action:
+            typeof rawResource.action === "string"
+              ? rawResource.action.slice(0, 1000)
+              : undefined,
+          recommendedPart:
+            typeof rawResource.recommendedPart === "string"
+              ? rawResource.recommendedPart.slice(0, 1000)
+              : undefined,
+          minutes: Number.isFinite(Number(rawResource.minutes))
+            ? Math.max(1, Math.min(1440, Number(rawResource.minutes)))
+            : undefined,
+          savedEvidence: Array.isArray(rawResource.savedEvidence)
+            ? rawResource.savedEvidence
+                .filter(
+                  (item: unknown): item is Record<string, unknown> =>
+                    Boolean(item) && typeof item === "object",
+                )
+                .filter(
+                  (item: Record<string, unknown>) =>
+                    typeof item.criterion === "string" &&
+                    typeof item.evidence === "string",
+                )
+                .slice(0, 20)
+                .map((item: Record<string, unknown>) => ({
+                  criterion: String(item.criterion).slice(0, 1000),
+                  evidence: String(item.evidence).slice(0, 4000),
+                  coverage:
+                    typeof item.coverage === "string"
+                      ? item.coverage.slice(0, 100)
+                      : undefined,
+                }))
+            : [],
+        }
+      : undefined;
+  try {
+    res.json(
+      await answerGroundedQuestion({
+        question,
+        intention,
+        resource,
+        history,
+        userId:
+          typeof req.body?.userId === "string"
+            ? req.body.userId.slice(0, 300)
+            : undefined,
+      }),
+    );
+  } catch (error) {
+    console.error("Saved-resource chat failed", error);
+    res.status(503).json({
+      error: "I couldn't finish that answer right now. Please try again.",
+    });
+  }
 });
 
 async function paperResponse(id: number) {
@@ -405,7 +533,15 @@ router.post("/research/retrieve", async (req, res) => {
     res.status(400).json({ error: "A retrieval query is required" });
     return;
   }
-  const results = await retrieveEvidence(query, { paperId, section }, topK);
+  const mode =
+    req.body?.mode === "sparse" || req.body?.mode === "hybrid"
+      ? req.body.mode
+      : req.body?.mode === "dense"
+        ? "dense"
+        : undefined;
+  const results = mode
+    ? await retrieveEvidenceWithMode(query, { paperId, section }, topK, mode)
+    : await retrieveEvidence(query, { paperId, section }, topK);
   res.json(results.map(({ embedding: _embedding, ...result }) => result));
 });
 

@@ -1,67 +1,66 @@
 {
-  "name": "The Backlog of You — compact completion evaluation",
+  "name": "The Backlog of You — engineering decision completion evaluation",
   "version": 1,
   "description": "Seeded success and failure-prevention cases for outcome-aware resource matching and minimum-path selection.",
   "compatibilityCases": [
     {
-      "id": "decide-from-metrics-guide",
+      "id": "constraints-can-support-decision",
       "exampleType": "success",
-      "resourceId": "article-retrieval-metrics",
-      "criterionId": "retrieval",
+      "resourceId": "internal-constraints",
+      "criterionId": "decision",
       "expected": true,
-      "reason": "A decision-oriented metrics guide can support choosing retrieval-quality metrics."
+      "reason": "A decision-oriented internal constraint note can support the framework decision."
     },
     {
-      "id": "reading-cannot-complete-run",
+      "id": "incident-reading-cannot-complete-decision",
       "exampleType": "failure_prevention",
-      "resourceId": "article-retrieval-metrics",
-      "criterionId": "implementation",
+      "resourceId": "internal-incident",
+      "criterionId": "decision",
       "expected": false,
-      "reason": "Reading about metrics must not complete a criterion that requires running an evaluation."
+      "reason": "Learning from an incident does not prove that the engineering leader made the framework decision."
     },
     {
-      "id": "dataset-can-complete-build",
+      "id": "rfc-template-can-complete-build",
       "exampleType": "success",
-      "resourceId": "dataset-beir",
-      "criterionId": "evaluation-data",
+      "resourceId": "rfc-template",
+      "criterionId": "rfc",
       "expected": true,
-      "reason": "The BEIR dataset action explicitly creates the required evaluation artifact."
+      "reason": "The RFC action explicitly creates the required engineering decision record."
     },
     {
-      "id": "dataset-cannot-complete-run",
+      "id": "rfc-cannot-complete-spike",
       "exampleType": "failure_prevention",
-      "resourceId": "dataset-beir",
-      "criterionId": "implementation",
+      "resourceId": "rfc-template",
+      "criterionId": "spike",
       "expected": false,
-      "reason": "Creating a dataset is not evidence that the automated evaluation was run."
+      "reason": "Writing an RFC is not evidence that the restart-and-resume spike was run."
     },
     {
-      "id": "quickstart-can-complete-run",
+      "id": "spike-plan-can-complete-run",
       "exampleType": "success",
-      "resourceId": "article-ragas-quickstart",
-      "criterionId": "implementation",
+      "resourceId": "spike-plan",
+      "criterionId": "spike",
       "expected": true,
-      "reason": "The quickstart defines a runnable action and can support the Do outcome."
+      "reason": "The PERF-88 action requires running the production-shaped spike and can support the Do outcome."
     },
     {
-      "id": "paper-cannot-complete-build",
+      "id": "alternative-reading-cannot-complete-run",
       "exampleType": "failure_prevention",
-      "resourceId": "paper-ragas",
-      "criterionId": "evaluation-data",
+      "resourceId": "openai-agents",
+      "criterionId": "spike",
       "expected": false,
-      "reason": "Reading the RAGAS paper does not prove that the user created an evaluation dataset."
+      "reason": "Reading an alternative framework repository does not prove that the production spike was run."
     }
   ],
   "minimumPathCase": {
-    "id": "seeded-rag-evaluation-minimum-path",
-    "intentionId": "rag-evaluation",
+    "id": "seeded-langgraph-adoption-minimum-path",
+    "intentionId": "langgraph-adoption",
     "expectedResourceIds": [
-      "article-retrieval-metrics",
-      "dataset-beir",
-      "article-langsmith-ragas",
-      "article-ragas-quickstart"
+      "internal-constraints",
+      "rfc-template",
+      "spike-plan"
     ],
-    "expectedMinutes": 37,
-    "reason": "The selected actions cover all four unfinished outcomes with the curated minimum sufficient path."
+    "expectedMinutes": 32,
+    "reason": "The selected actions cover the decision, reliability constraints, RFC, and production spike with the curated minimum sufficient path."
   }
 }

@@ -3,8 +3,9 @@ import { initialIntentionState } from "./demo-data";
 import type { CompletionCriterion, Intention, IntentionState } from "./types";
 import { resourceCanCompleteCriterion } from "./optimizer";
 
-const KEY = "backlog-intentions-v7";
+const KEY = "backlog-intentions-v8";
 const LEGACY_KEYS = [
+  "backlog-intentions-v7",
   "backlog-intentions-v6",
   "backlog-intentions-v5",
   "backlog-intentions-v4",
@@ -12,7 +13,7 @@ const LEGACY_KEYS = [
   "backlog-intentions-v2",
   "backlog-intentions-v1",
 ];
-const SEEDED_RESOURCE_IDS = new Set([
+const OLD_SEEDED_RESOURCE_IDS = new Set([
   "paper-ragas",
   "paper-ares",
   "paper-ragchecker",
@@ -35,6 +36,10 @@ const SEEDED_RESOURCE_IDS = new Set([
   "article-rag-eval-overview",
   "article-ragas-quickstart",
 ]);
+const SEED_INTENTION_ID = initialIntentionState.intentions[0].id;
+const SEEDED_RESOURCE_IDS = new Set(
+  initialIntentionState.resources.map((resource) => resource.id),
+);
 const DUMMY_INTENTION_IDS = new Set(["langgraph", "old-kubernetes"]);
 const DUMMY_RESOURCE_IDS = new Set([
   "video-retrieval",
@@ -47,7 +52,6 @@ const DUMMY_RESOURCE_IDS = new Set([
   "repo-complex",
   "paper-incomplete",
   "article-irrelevant",
-  "langgraph-repo",
 ]);
 const load = (): IntentionState => {
   try {
@@ -58,7 +62,7 @@ const load = (): IntentionState => {
     if (!saved) return initialIntentionState;
     const parsed = JSON.parse(saved) as IntentionState;
     const savedSeedIntention = current
-      ? parsed.intentions.find((item) => item.id === "rag-evaluation")
+      ? parsed.intentions.find((item) => item.id === SEED_INTENTION_ID)
       : undefined;
     const savedSeedResources = new Map(
       current
@@ -68,9 +72,13 @@ const load = (): IntentionState => {
         : [],
     );
     const seededIntentions = initialIntentionState.intentions.map((item) =>
-      item.id === "rag-evaluation" && savedSeedIntention
+      item.id === SEED_INTENTION_ID && savedSeedIntention
         ? {
             ...item,
+            title: savedSeedIntention.title,
+            inferredPurpose: savedSeedIntention.inferredPurpose,
+            status: savedSeedIntention.status,
+            closedAt: savedSeedIntention.closedAt,
             criteria: item.criteria.map((criterion) => {
               const savedCriterion = savedSeedIntention.criteria.find(
                 (savedItem) => savedItem.id === criterion.id,
@@ -94,6 +102,7 @@ const load = (): IntentionState => {
     const intentions = parsed.intentions.filter(
       (item) =>
         !item.demo &&
+        item.id !== SEED_INTENTION_ID &&
         item.id !== "rag-evaluation" &&
         !DUMMY_INTENTION_IDS.has(item.id),
     );
@@ -102,6 +111,7 @@ const load = (): IntentionState => {
       (item) =>
         !item.demo &&
         !SEEDED_RESOURCE_IDS.has(item.id) &&
+        !OLD_SEEDED_RESOURCE_IDS.has(item.id) &&
         !DUMMY_RESOURCE_IDS.has(item.id) &&
         (!item.intentionId || intentionIds.has(item.intentionId)),
     );

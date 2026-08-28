@@ -201,23 +201,152 @@ function cosine(a: number[], b: number[]) {
   return dot / (Math.sqrt(left) * Math.sqrt(right) || 1);
 }
 
+export type RetrievalMode = "dense" | "sparse" | "hybrid";
+
+type ResearchChunk = typeof researchChunksTable.$inferSelect;
+type RankedChunk = ResearchChunk & {
+  score: number;
+  denseScore: number | null;
+  sparseScore: number | null;
+  retrievalMode: RetrievalMode;
+};
+
+const TOKEN_PATTERN = /[a-z0-9]+(?:[._/@:+-][a-z0-9]+)*/g;
+
+/**
+ * Keep complete technical identifiers (for example Recall@5, text-embedding-3-small,
+ * and owner/repository) while also indexing their useful component words.
+ */
+export function lexicalTokens(value: string) {
+  const tokens = value.normalize("NFKC").toLowerCase().match(TOKEN_PATTERN) ?? [];
+  return tokens.flatMap((token) => {
+    const parts = token.split(/[._/@:+-]+/).filter((part) => part.length > 1);
+    return [token, ...parts];
+  });
+}
+
+function identifierTokens(value: string) {
+  return lexicalTokens(value).filter(
+    (token) => /[._/@:+-]/.test(token) || /\d/.test(token),
+  );
+}
+
+function sparseScores(rows: ResearchChunk[], query: string) {
+  const queryTokens = lexicalTokens(query);
+  if (!queryTokens.length || !rows.length) return new Map<number, number>();
+
+  const documents = rows.map((row) => lexicalTokens(`${row.section} ${row.text}`));
+  const documentFrequency = new Map<string, number>();
+  for (const tokens of documents) {
+    for (const token of new Set(tokens))
+      documentFrequency.set(token, (documentFrequency.get(token) ?? 0) + 1);
+  }
+  const averageLength =
+    documents.reduce((sum, tokens) => sum + tokens.length, 0) / documents.length || 1;
+  const identifiers = identifierTokens(query);
+  const scores = new Map<number, number>();
+
+  rows.forEach((row, index) => {
+    const tokens = documents[index] ?? [];
+    const counts = new Map<string, number>();
+    for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1);
+    let score = 0;
+    for (const token of queryTokens) {
+      const frequency = counts.get(token) ?? 0;
+      if (!frequency) continue;
+      const df = documentFrequency.get(token) ?? 0;
+      const idf = Math.log(1 + (rows.length - df + 0.5) / (df + 0.5));
+      const denominator = frequency + 1.2 * (0.25 + 0.75 * (tokens.length / averageLength));
+      score += idf * ((frequency * 2.2) / denominator);
+    }
+    const normalizedText = `${row.section} ${row.text}`.normalize("NFKC").toLowerCase();
+    score += identifiers.filter((token) => normalizedText.includes(token)).length * 1.5;
+    scores.set(row.id, score);
+  });
+  return scores;
+}
+
+function rankByScore<T extends { id: number }>(
+  rows: T[],
+  scores: Map<number, number>,
+) {
+  return [...rows].sort(
+    (left, right) =>
+      (scores.get(right.id) ?? 0) - (scores.get(left.id) ?? 0) || left.id - right.id,
+  );
+}
+
+export function configuredRetrievalMode(): RetrievalMode {
+  const value = process.env.RESEARCH_RETRIEVAL_MODE?.toLowerCase();
+  return value === "sparse" || value === "hybrid" ? value : "dense";
+}
+
 export async function retrieveEvidence(
   query: string,
   filters: { paperId?: number; section?: string } = {},
   topK = 5,
-) {
-  const [queryEmbedding] = await embed([query]);
-  if (!queryEmbedding) return [];
+) : Promise<RankedChunk[]> {
+  return retrieveEvidenceWithMode(query, filters, topK, configuredRetrievalMode());
+}
+
+export async function retrieveEvidenceWithMode(
+  query: string,
+  filters: { paperId?: number; section?: string } = {},
+  topK = 5,
+  mode: RetrievalMode = configuredRetrievalMode(),
+): Promise<RankedChunk[]> {
   const rows = await db.select().from(researchChunksTable);
-  return rows
-    .filter(
+  const candidates = rows.filter(
       (row) =>
         (!filters.paperId || row.paperId === filters.paperId) &&
         (!filters.section || row.section === filters.section),
-    )
-    .map((row) => ({ ...row, score: cosine(queryEmbedding, row.embedding) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topK);
+    );
+  if (!candidates.length) return [];
+
+  const sparse = mode === "dense" ? new Map<number, number>() : sparseScores(candidates, query);
+  let dense = new Map<number, number>();
+  if (mode !== "sparse") {
+    const [queryEmbedding] = await embed([query]);
+    if (!queryEmbedding) return [];
+    dense = new Map(
+      candidates.map((row) => [row.id, cosine(queryEmbedding, row.embedding)]),
+    );
+  }
+
+  if (mode === "dense" || mode === "sparse") {
+    const scores = mode === "dense" ? dense : sparse;
+    return rankByScore(candidates, scores)
+      .slice(0, topK)
+      .map((row) => ({
+        ...row,
+        score: scores.get(row.id) ?? 0,
+        denseScore: dense.get(row.id) ?? null,
+        sparseScore: sparse.get(row.id) ?? null,
+        retrievalMode: mode,
+      }));
+  }
+
+  // Reciprocal-rank fusion lets semantic and literal matches contribute without
+  // pretending their raw score scales are directly comparable.
+  const denseRank = new Map(rankByScore(candidates, dense).map((row, index) => [row.id, index + 1]));
+  const sparseRank = new Map(rankByScore(candidates, sparse).map((row, index) => [row.id, index + 1]));
+  const fused = new Map<number, number>();
+  for (const row of candidates) {
+    fused.set(
+      row.id,
+      1 / (60 + (denseRank.get(row.id) ?? candidates.length)) +
+        1 / (60 + (sparseRank.get(row.id) ?? candidates.length)),
+    );
+  }
+  return rankByScore(candidates, fused)
+    .slice(0, topK)
+    .map((row) => ({
+      ...row,
+      score: fused.get(row.id) ?? 0,
+      denseScore: dense.get(row.id) ?? null,
+      sparseScore: sparse.get(row.id) ?? null,
+      retrievalMode: "hybrid",
+    }));
 }
 
 async function extractClaims(paperId: number) {
@@ -251,7 +380,9 @@ SOURCE CHUNKS:\n${source.slice(0, 60000)}`);
 
 async function prosecuteClaim(
   claim: CandidateClaim,
-  chunks: Awaited<ReturnType<typeof retrieveEvidence>>,
+  chunks: Array<
+    Pick<ResearchChunk, "chunkKey" | "section" | "page" | "text">
+  >,
 ): Promise<Verification> {
   const evidence = chunks
     .map(

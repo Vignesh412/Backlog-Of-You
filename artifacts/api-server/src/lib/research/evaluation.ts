@@ -6,38 +6,77 @@ import {
   researchPapersTable,
 } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { retrieveEvidence } from "./pipeline";
+import {
+  retrieveEvidenceWithMode,
+  type RetrievalMode,
+} from "./pipeline";
 
 export type RetrievalEvaluationCase = {
   query: string;
   expectedChunkKeys: string[];
   paperId?: number;
+  caseType?: "semantic" | "identifier";
 };
 
 export async function evaluateRetrieval(cases: RetrievalEvaluationCase[]) {
-  const results = [];
+  const modes: RetrievalMode[] = ["dense", "sparse", "hybrid"];
+  const resultsByMode: Record<RetrievalMode, Array<RetrievalEvaluationCase & {
+    retrievedChunkKeys: string[];
+    recallAt5: number;
+  }>> = { dense: [], sparse: [], hybrid: [] };
   for (const item of cases) {
-    const retrieved = await retrieveEvidence(
-      item.query,
-      { paperId: item.paperId },
-      5,
-    );
-    const keys = new Set(retrieved.map((chunk) => chunk.chunkKey));
-    const hits = item.expectedChunkKeys.filter((key) => keys.has(key)).length;
-    results.push({
-      query: item.query,
-      expectedChunkKeys: item.expectedChunkKeys,
-      retrievedChunkKeys: [...keys],
-      recallAt5: hits / Math.max(1, item.expectedChunkKeys.length),
-    });
+    for (const mode of modes) {
+      const retrieved = await retrieveEvidenceWithMode(
+        item.query,
+        { paperId: item.paperId },
+        5,
+        mode,
+      );
+      const keys = new Set(retrieved.map((chunk) => chunk.chunkKey));
+      const hits = item.expectedChunkKeys.filter((key) => keys.has(key)).length;
+      resultsByMode[mode].push({
+        ...item,
+        retrievedChunkKeys: [...keys],
+        recallAt5: hits / Math.max(1, item.expectedChunkKeys.length),
+      });
+    }
   }
+  const summarize = (mode: RetrievalMode) => {
+    const results = resultsByMode[mode];
+    const identifierResults = results.filter((item) => item.caseType === "identifier");
+    const average = (items: typeof results) =>
+      items.length
+        ? items.reduce((sum, result) => sum + result.recallAt5, 0) / items.length
+        : null;
+    return {
+      recallAt5: average(results),
+      identifierRecallAt5: average(identifierResults),
+      evaluatedCases: results.length,
+      identifierCases: identifierResults.length,
+      cases: results,
+    };
+  };
+  const comparison = {
+    dense: summarize("dense"),
+    sparse: summarize("sparse"),
+    hybrid: summarize("hybrid"),
+  };
+  const denseRecall = comparison.dense.recallAt5;
+  const hybridRecall = comparison.hybrid.recallAt5;
+  const activateHybrid =
+    denseRecall != null && hybridRecall != null && hybridRecall > denseRecall;
   return {
-    recallAt5: results.length
-      ? results.reduce((sum, result) => sum + result.recallAt5, 0) /
-        results.length
-      : null,
-    evaluatedCases: results.length,
-    cases: results,
+    // Preserve the original fields for existing evaluation clients.
+    recallAt5: comparison.dense.recallAt5,
+    evaluatedCases: comparison.dense.evaluatedCases,
+    cases: comparison.dense.cases,
+    comparison,
+    recommendation: activateHybrid
+      ? "Hybrid improved labeled Recall@5; it is safe to enable for this corpus."
+      : cases.length
+        ? "Hybrid did not beat dense retrieval on the labeled set; keep dense as the default."
+        : "Add semantic and identifier-heavy labels before changing the production default.",
+    activateHybrid,
   };
 }
 

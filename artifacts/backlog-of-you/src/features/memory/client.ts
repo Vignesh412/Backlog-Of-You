@@ -18,7 +18,7 @@ export type RecalledMemory = {
   };
 };
 
-function memoryUserId() {
+export function memoryUserId() {
   const existing = localStorage.getItem(USER_KEY);
   if (existing) return existing;
   const id = `backlog-user-${crypto.randomUUID()}`;

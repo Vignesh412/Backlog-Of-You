@@ -49,6 +49,10 @@ export type Intention = {
   createdAt: string;
   closedAt?: string;
   criteria: CompletionCriterion[];
+  owner?: string;
+  team?: string;
+  decisionDeadline?: string;
+  constraints?: string[];
   demo?: boolean;
 };
 export type IntentionState = {

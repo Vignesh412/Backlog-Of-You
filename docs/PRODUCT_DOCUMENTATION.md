@@ -60,7 +60,39 @@ The product does not punish unfinished work, manufacture urgency, or automatical
 
 ## 3. Target users
 
-The current product is designed for people who repeatedly save material because they want to:
+The first focused persona is an **engineering leader**: an engineering manager, staff engineer, technical lead, or head of engineering who saves architecture notes, vendor documentation, repositories, incident learnings, and technical papers while trying to make a team decision.
+
+Their recurring job is not “read everything.” It is to turn scattered technical research into a defensible decision and a next action their team can execute. The representative decision is:
+
+> Decide whether to adopt LangGraph for a production customer-support agent.
+
+The seeded workspace gives that decision a real operating context:
+
+- **Owner:** Maya Chen, VP Engineering
+- **Team:** Customer Support Platform
+- **Decision point:** Architecture review on Friday
+- **Trigger:** `INC-2471`, a duplicate refund attempt after a worker restart
+- **Architecture constraint:** `ADR-042`, which keeps the first release inside the existing Python/Postgres service boundary
+- **Security constraint:** `SEC-19`, which requires human approval before `refund_approval`
+- **Required proof:** `PERF-88`, a restart-and-resume spike that checks recovery, tracing, and duplicate side effects
+
+The product compares LangGraph with simpler and workflow-oriented alternatives, maps evidence to these constraints, and asks the leader to record the accepted trade-off. The persona therefore has an owner, team, deadline, incident, constraints, reviewers, and a consequential decision—not merely a job title.
+
+For this persona, the product should make the decision record visible: what was learned, which option was chosen, what was created, what was run, and which saved evidence supported each step.
+
+### Engineering-leader evaluation contract
+
+The committed evaluation set measures whether retrieval and answering behave correctly for this persona. It covers:
+
+- exact incident and ADR/security identifiers;
+- exact APIs such as `PostgresSaver`, `thread_id`, and `interrupt()`;
+- option comparison against team-specific constraints;
+- condition-aware rejection of exactly-once guarantees;
+- abstention when the saved evidence does not establish a compliance claim.
+
+Dense retrieval remains the baseline. Identifier-aware sparse retrieval and reciprocal-rank fusion are promoted only when labeled Recall@5 improves on these cases. This avoids adopting hybrid retrieval as an architectural ornament without evidence that it helps the focused corpus.
+
+The underlying intention model can later serve people who repeatedly save material because they want to:
 
 - Learn a subject
 - Research a question
@@ -69,7 +101,7 @@ The current product is designed for people who repeatedly save material because 
 - Build something
 - Make a technical decision
 
-Typical users include students, researchers, engineers, technical professionals, and self-directed learners.
+Students, researchers, business owners, sales leaders, product leaders, and self-directed learners remain plausible later personas, but the current product and evaluation corpus should not claim equal validation across all of them.
 
 ---
 
@@ -92,12 +124,12 @@ Each intention contains:
 
 A completion criterion describes one condition that would make the intention feel complete. Criteria use four consumer-facing action types:
 
-| Type | Meaning | Completion interaction |
-|---|---|---|
-| Learn | Understand something | “I understand this” |
-| Decide | Make and record a choice | “I made my choice” |
-| Make | Create an artifact | “I created this” |
-| Do | Perform or run something | “Mark run completed” |
+| Type   | Meaning                  | Completion interaction |
+| ------ | ------------------------ | ---------------------- |
+| Learn  | Understand something     | “I understand this”    |
+| Decide | Make and record a choice | “I made my choice”     |
+| Make   | Create an artifact       | “I created this”       |
+| Do     | Perform or run something | “Mark run completed”   |
 
 A criterion can be missing, partially covered, covered, or uncertain.
 
@@ -165,6 +197,10 @@ Reopening an intention returns the user to Today. Previous recorded choices and 
 ### Add
 
 Supports ingestion of saved material. The ingestion method is secondary; after import, resources are organized around intentions rather than source type.
+
+### Ask
+
+Provides a conversational view over the user's processed paper collection. The user selects an active intention and asks a natural-language question. An answer is shown only when saved passages support it, with the paper title, section, page, excerpt, and original source link displayed alongside the response. Recalled progress may help interpret the question but is clearly separated from research evidence.
 
 ---
 
@@ -259,7 +295,7 @@ flowchart TD
     A["Inputs: YouTube, GitHub, PDFs, articles, URLs"] --> B["Ingestion"]
     B --> C["Parse, section, chunk, and embed"]
     C --> D["PostgreSQL evidence store"]
-    D --> E["Retrieval and verification pipeline"]
+    D --> E["Dense, sparse, or measured hybrid retrieval"]
     E --> F["Evidence-backed resource contributions"]
     F --> G["Intention and completion-criteria reasoning"]
     G --> H["Minimum-path optimizer"]
@@ -293,6 +329,14 @@ Embeddings are currently stored as numeric arrays in a PostgreSQL `JSONB` column
 This is real embedding-based retrieval, but it is not currently backed by a PostgreSQL `pgvector` column or approximate-nearest-neighbour index. Native vector storage and indexing are scaling improvements, not completed MVP capabilities.
 
 ### Retrieval and analysis
+
+The API implements three comparable retrieval branches:
+
+- **Dense:** cosine similarity over `text-embedding-3-small` embeddings.
+- **Sparse:** BM25-style lexical scoring with exact boosts for technical identifiers such as function names, environment variables, model names, and repository paths.
+- **Hybrid:** reciprocal-rank fusion over dense and sparse rankings, using a rank constant of 60.
+
+Dense remains the default. `RESEARCH_RETRIEVAL_MODE=hybrid` should be enabled only after the labeled corpus shows that hybrid improves Recall@5. This makes the additional retrieval complexity an evidence-based product decision rather than an architecture ornament.
 
 The current architecture supports:
 
@@ -330,6 +374,20 @@ Instead, it should answer natural questions:
 - What evidence supports this recommendation?
 
 Developer-only APIs may expose technical evaluation details without placing them in the primary consumer flow.
+
+### Grounded conversation
+
+The `POST /api/research/chat` endpoint turns the same evidence pipeline into a conversational interface:
+
+1. The question is expanded with the selected intention, purpose, and completion criteria.
+2. The configured retrieval mode selects candidate chunks from PostgreSQL; dense is the default and a measured hybrid mode is available.
+3. Mem0 optionally recalls relevant recorded progress for that intention.
+4. The model drafts an answer using only the supplied passages and returns cited chunk keys.
+5. Invalid citation keys are removed.
+6. A separate Citation Prosecutor checks whether the cited passages establish the answer.
+7. Supported or partly supported answers are returned with page- and section-level source cards. Unsupported answers are suppressed and replaced with an explicit abstention.
+
+Conversation history is stored locally per intention for continuity. Paper evidence remains in PostgreSQL; personal progress remains in Mem0. Neither conversational history nor memory is allowed to substitute for source evidence.
 
 ---
 
@@ -404,6 +462,8 @@ Implemented in the current application:
 - Section-aware chunking, embeddings, PostgreSQL storage, retrieval, claim extraction, and verification
 - Developer research evaluation endpoints
 - Developer-only evaluation harness at `/developer/evaluation`
+- Dense, identifier-aware sparse, and reciprocal-rank-fusion retrieval comparison
+- A committed API retrieval source fixture and compact semantic/identifier evaluation set
 
 The harness executes completion-type and minimum-path cases directly against production logic. Retrieval and citation measurements use persisted research data, while clustering and abstention remain visibly unscored until labeled datasets exist. Retrieval cases entered by a developer are retained locally between evaluation runs.
 
@@ -411,18 +471,18 @@ The harness executes completion-type and minimum-path cases directly against pro
 
 The developer evaluation harness reports three executable MVP checks:
 
-| Result | What it measures | Data source |
-|---|---|---|
-| 6/6 | Learn, Decide, Make, and Do resource-to-criterion compatibility rules | Six hand-written cases executed against production optimizer logic |
-| 4/4 | Selected actions match the manually curated minimum-path baseline | A four-action gold path for the seeded RAG-evaluation intention |
-| 90% | Estimated time avoided by selecting the 37-minute path instead of consuming all 21 resources | 37 selected minutes compared with 368 seeded total minutes |
+| Result | What it measures                                                                             | Data source                                                        |
+| ------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 6/6    | Learn, Decide, Make, and Do resource-to-criterion compatibility rules                        | Six hand-written cases executed against production optimizer logic |
+| 4/4    | Selected actions match the manually curated minimum-path baseline                            | A four-action gold path for the seeded RAG-evaluation intention    |
+| 90%    | Estimated time avoided by selecting the 37-minute path instead of consuming all 21 resources | 37 selected minutes compared with 368 seeded total minutes         |
 
 These values are computed by the project and are not arbitrary display placeholders. However, they use a curated seeded scenario and should be described as **MVP deterministic checks**, not general proof of AI quality.
 
 The following remain unscored until sufficient labeled, persisted cases exist:
 
 - Intention clustering accuracy
-- Relevant-evidence Recall@5
+- General-corpus relevant-evidence Recall@5 beyond the compact retrieval fixture
 - Citation support rate
 - Correct abstention
 
@@ -445,6 +505,7 @@ The following areas should be treated as next-stage work rather than fully solve
 - Recommendation explanations should continue to be tested for specificity, accuracy, and consumer clarity.
 - Embeddings are stored in `JSONB`, and cosine similarity currently scans candidate rows in application code; production scale requires `pgvector` or another indexed vector store.
 - The executable 6/6, 4/4, and 90% checks use one curated seeded scenario and do not establish generalization across users or domains.
+- The first retrieval comparison set is intentionally small and engineering-specific; it is useful for catching identifier regressions, not for claiming universal retrieval quality.
 
 ---
 

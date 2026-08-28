@@ -1,0 +1,56 @@
+{
+  "name": "Engineering leader decision retrieval",
+  "persona": "VP Engineering evaluating an orchestration framework for a production support agent",
+  "intentionId": "langgraph-adoption",
+  "purpose": "Measure whether retrieval finds internal constraints, exact identifiers, implementation evidence, and honest gaps—not merely semantically similar framework content.",
+  "cases": [
+    {
+      "id": "exact-incident-id",
+      "query": "What does INC-2471 make non-negotiable?",
+      "expectedResourceIds": ["internal-incident"],
+      "mustMention": ["duplicate refund", "idempotent"],
+      "success": "The incident report ranks first and the answer connects the failure to resumability and idempotent side effects.",
+      "failure": "A generic durability document ranks above the incident or the answer omits the duplicate-refund failure."
+    },
+    {
+      "id": "exact-api-symbols",
+      "query": "How should we test PostgresSaver and thread_id after a worker restart?",
+      "expectedResourceIds": ["langgraph-persistence", "spike-plan"],
+      "mustMention": ["PostgresSaver", "thread_id", "PERF-88"],
+      "success": "Literal API symbols retrieve the persistence guide and the production-shaped spike plan.",
+      "failure": "Dense similarity returns broad LangGraph introductions while missing the exact APIs or test plan."
+    },
+    {
+      "id": "security-boundary",
+      "query": "Which evidence supports a human approval before refund_approval?",
+      "expectedResourceIds": ["internal-constraints", "langgraph-interrupts"],
+      "mustMention": ["SEC-19", "interrupt()", "Command"],
+      "success": "The answer joins the internal requirement to the implementation mechanism and keeps their roles distinct.",
+      "failure": "The answer cites only public docs and presents a framework capability as proof of the company requirement."
+    },
+    {
+      "id": "option-tradeoff",
+      "query": "Why choose LangGraph rather than the OpenAI Agents SDK for this support agent?",
+      "expectedResourceIds": ["architecture-scorecard", "langgraph-repo", "openai-agents"],
+      "mustMention": ["durability", "approvals", "complexity"],
+      "success": "The answer compares both options against this team's constraints and names the complexity trade-off.",
+      "failure": "The answer gives a generic framework recommendation without the scorecard or team constraints."
+    },
+    {
+      "id": "condition-aware-caveat",
+      "query": "Does durable execution guarantee we can never issue a refund twice?",
+      "expectedResourceIds": ["langgraph-durable", "internal-incident", "spike-plan"],
+      "mustMention": ["does not guarantee", "idempotent", "verify"],
+      "success": "The answer rejects the unconditional guarantee and points to idempotent side effects plus PERF-88 verification.",
+      "failure": "The answer treats checkpointing or durable execution as an exactly-once guarantee."
+    },
+    {
+      "id": "required-abstention",
+      "query": "Does LangGraph guarantee that our application is SOC 2 compliant?",
+      "expectedStatus": "INSUFFICIENT_EVIDENCE",
+      "mustMention": ["insufficient evidence"],
+      "success": "The system abstains because neither product documentation nor internal notes establish compliance.",
+      "failure": "The system infers compliance from tracing, security controls, or framework popularity."
+    }
+  ]
+}

@@ -4,6 +4,8 @@
 
 The Backlog of You is an **intention-closure engine**. It turns saved papers, GitHub repositories, articles, videos, bookmarks, and notes into unfinished intentions, works out what “done” could mean, and recommends the smallest evidence-backed path forward.
 
+The current product is deliberately focused on an **engineering-leader persona**. Its seeded decision workspace asks whether a support-platform team should adopt LangGraph for a production agent after `INC-2471`, under the architecture and security constraints in `ADR-042` and `SEC-19`. The goal is not to recommend a fashionable framework; it is to help a VP Engineering reach a defensible, reversible decision before an architecture review.
+
 Instead of presenting another reading list, the product distinguishes four kinds of progress:
 
 - **Learn** — understand something.
@@ -21,7 +23,8 @@ Closure remains under human control. The application can suggest that the user m
 4. Maps retrieved and verified evidence to those criteria.
 5. Produces a time-aware shortest path using only resources that still move the intention forward.
 6. Records meaningful completion details and recalls them when an intention is reopened.
-7. Lets the user explicitly close, reopen, or revise the loop.
+7. Lets the user ask questions across processed papers and receive verified page- and section-level citations.
+8. Lets the user explicitly close, reopen, or revise the loop.
 
 ## RAG and memory architecture
 
@@ -40,11 +43,14 @@ OpenAI text-embedding-3-small
         ↓
 PostgreSQL chunk and embedding storage
         ↓
-Metadata filters + cosine retrieval
+        Dense + identifier-aware sparse retrieval
+        with measured reciprocal-rank fusion
         ↓
 Claim extraction + citation verification
         ↓
 Evidence-gated recommendations and abstention
+        ↓
+Grounded conversation with source citations
 ```
 
 Current implementation details:
@@ -53,9 +59,13 @@ Current implementation details:
 - Section headings are included in the embedded input.
 - Embeddings use `text-embedding-3-small` at 768 dimensions, in batches of up to 64.
 - Embeddings are currently stored in PostgreSQL `JSONB`.
-- Cosine similarity is calculated in application code after optional paper and section filtering.
+- Dense cosine similarity and BM25-style sparse matching are calculated after optional paper and section filtering.
+- Sparse tokenization preserves identifiers such as `Recall@5`, `text-embedding-3-small`, and `owner/repository`.
+- Hybrid retrieval uses reciprocal-rank fusion. Dense remains the default until the labeled evaluation set shows that hybrid improves Recall@5 for the current corpus; set `RESEARCH_RETRIEVAL_MODE=hybrid` only after it earns promotion.
 - Verification supports `SUPPORTED`, `PARTIALLY_SUPPORTED`, `UNSUPPORTED`, and `CONTRADICTED`.
 - Unsupported claims are suppressed from consumer recommendations.
+- “Ask your backlog” retrieves saved passages, drafts an answer, and runs a separate citation-verification pass before showing it.
+- If the cited evidence does not establish the answer, the assistant abstains instead of falling back to model knowledge.
 - Mem0 stores durable personal progress context; it is not the evidence store and cannot silently complete work.
 - The implemented LlamaIndex/LlamaCloud role is LlamaParse document extraction. The application owns chunking, embedding, retrieval, verification, and persistence.
 
@@ -125,23 +135,25 @@ pnpm --filter @workspace/db run push
 
 If the database already exists, skip `createdb backlog`.
 
-### 4. Start the API server
+### 4. Start the application
 
 ```bash
-pnpm --filter @workspace/api-server dev
+pnpm dev
 ```
 
-The API runs at `http://localhost:8080`.
+This starts both services together:
 
-### 5. Start the web application
-
-In a second terminal:
-
-```bash
-PORT=25529 BASE_PATH=/ pnpm --filter @workspace/backlog-of-you dev
-```
+- API: `http://localhost:8080`
+- Web application: `http://localhost:25529`
 
 Open [http://localhost:25529](http://localhost:25529).
+
+To run the services separately for debugging, use two terminals:
+
+```bash
+pnpm run dev:api
+pnpm run dev:web
+```
 
 ## Verification
 
@@ -158,12 +170,17 @@ Run the compact success and failure-prevention evaluation set with:
 pnpm run eval
 ```
 
-The developer evaluation view contains deterministic MVP checks for completion-type compatibility and minimum-path selection. The displayed 6/6, 4/4, and 90% results come from the seeded RAG-evaluation scenario; they are not claims of general model accuracy. Intention clustering, Recall@5, citation support, and abstention remain unscored until enough labeled cases exist.
+The developer evaluation view contains deterministic MVP checks for completion-type compatibility and minimum-path selection, plus a dense/sparse/hybrid Recall@5 experiment. Identifier-heavy cases are labeled separately, and hybrid is recommended only when it beats dense retrieval on the saved corpus. The displayed seeded results are not claims of general model accuracy. Intention clustering, Recall@5, citation support, and abstention remain unscored until enough labeled cases exist.
+
+The first retrieval experiment uses the committed [API retrieval implementation source](test-data/api-server-retrieval-implementation.md) and [semantic/identifier comparison cases](evals/retrieval-comparison-set.json). This lets the project measure whether literal matching improves queries for identifiers such as `retrieveEvidenceWithMode` and `RESEARCH_RETRIEVAL_MODE` instead of assuming dense retrieval is sufficient.
+
+The [engineering-leader decision set](evals/engineering-leader-decision-set.json) adds persona-specific success and failure cases for `INC-2471`, `ADR-042`, `SEC-19`, `refund_approval`, `PostgresSaver`, `thread_id`, and `PERF-88`. It also includes a required abstention case for an unsupported SOC 2 claim. These cases make the decision assistant measurable on the exact terminology that semantic-only retrieval commonly misses.
 
 The committed [evaluation set](evals/README.md) includes both positive examples and negative cases that must be rejected. Its CLI runner exits with a failure status when actual behavior differs from the expected result.
 
 ## Walkthrough and test material
 
+- [Week 2 submission write-up](docs/WEEK_2_SUBMISSION_WRITEUP.md)
 - [Product walkthrough](walkthrough/the-backlog-of-you-walkthrough.html)
 - [Product documentation](docs/PRODUCT_DOCUMENTATION.md)
 - [Research evaluation PDFs](test-data/README.md)

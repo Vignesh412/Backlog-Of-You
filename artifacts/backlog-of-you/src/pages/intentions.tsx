@@ -46,6 +46,7 @@ import {
   rememberUpdatedChoice,
   type RecalledMemory,
 } from "@/features/memory/client";
+import { ResourceChatSheet } from "@/components/resource-chat-sheet";
 
 const resourceIcon: Record<string, string> = {
   youtube: "Video",
@@ -120,7 +121,7 @@ const criterionCopy = {
 export default function IntentionsPage() {
   const [location] = useLocation();
   const store = useIntentionState();
-  const id = location.match(/^\/intentions\/([^/]+)$/)?.[1];
+  const id = location.match(/^\/intentions\/([^/?#]+)/)?.[1];
   if (id) {
     const intention = store.state.intentions.find((item) => item.id === id);
     return intention ? (
@@ -144,6 +145,9 @@ function TodayIntentions({ state }: ReturnType<typeof useIntentionState>) {
     }))
     .sort((a, b) => a.path.minutes - b.path.minutes)
     .slice(0, 3);
+  const activeCount = state.intentions.filter(
+    (item) => item.status === "ACTIVE",
+  ).length;
   return (
     <Page>
       <header className="max-w-3xl space-y-5">
@@ -151,17 +155,38 @@ function TodayIntentions({ state }: ReturnType<typeof useIntentionState>) {
           Today
         </p>
         <h1 className="text-5xl md:text-6xl leading-tight">
-          You don’t have to finish
-          <br />
-          your whole backlog.
+          {activeCount === 0 ? (
+            <>Nothing needs your attention right now.</>
+          ) : activeCount === 1 ? (
+            <>
+              One engineering decision is worth
+              <br />
+              coming back to.
+            </>
+          ) : (
+            <>
+              {activeCount} engineering decisions are worth
+              <br />
+              coming back to.
+            </>
+          )}
         </h1>
         <p className="text-xl text-muted-foreground">
-          Only return to the intentions where one small step can change
-          something.
+          {activeCount === 0
+            ? "When something becomes worth continuing, it will appear here."
+            : "Continue from the next unresolved trade-off—not from the beginning."}
+        </p>
+        <p className="max-w-2xl border-l-2 border-primary/50 pl-4 text-sm leading-relaxed text-muted-foreground">
+          For engineering leaders: turn scattered technical research into a
+          decision, an artifact, or a verified next action—not another reading list.
         </p>
       </header>
       <section className="space-y-5">
-        <h2 className="text-2xl">Worth coming back to</h2>
+        <h2 className="text-2xl">
+          {activeCount === 0
+            ? "You’re clear for now"
+            : "Decision worth returning to"}
+        </h2>
         {active.map(({ intention, path }) => (
           <Link
             key={intention.id}
@@ -222,18 +247,17 @@ function AllIntentions({
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary mb-3">
-            Intentions
+            Engineering decisions
           </p>
           <h1 className="text-5xl">
-            {state.resources.length} saved things.
+            {state.resources.length} saved signals.
             <br />
             <span className="italic text-primary">
-              {active.length} unfinished{" "}
-              {active.length === 1 ? "intention" : "intentions"}.
+              {active.length} open {active.length === 1 ? "decision" : "decisions"}.
             </span>
           </h1>
           <p className="text-lg text-muted-foreground mt-4">
-            Stop managing the pile. Start closing the loops underneath it.
+            Turn technical research into the next decision your team can act on.
           </p>
         </div>
         <CreateIntention onCreate={createIntention} />
@@ -310,13 +334,26 @@ function IntentionDetail({
   mergeIntentions,
 }: { intention: Intention } & ReturnType<typeof useIntentionState>) {
   const [, navigate] = useLocation();
+  const initialParams = new URLSearchParams(window.location.search);
+  const requestedView = initialParams.get("view");
+  const requestedMinutes = Number(initialParams.get("minutes"));
   const [editing, setEditing] = useState(false),
     [title, setTitle] = useState(intention.title),
-    [budget, setBudget] = useState(Infinity),
-    [view, setView] = useState<"overview" | "plan" | "sources">("overview");
+    [budget, setBudget] = useState(
+      requestedMinutes > 0 ? requestedMinutes : Infinity,
+    ),
+    [view, setView] = useState<"overview" | "plan" | "sources">(
+      requestedView === "plan" || requestedView === "sources"
+        ? requestedView
+        : "overview",
+    );
   const [recalledMemories, setRecalledMemories] = useState<RecalledMemory[]>(
     [],
   );
+  const [chatSelection, setChatSelection] = useState<{
+    resource: IntentionResource;
+    minutes: number;
+  } | null>(null);
   const [memoryState, setMemoryState] = useState<
     "loading" | "ready" | "unavailable"
   >("loading");
@@ -443,11 +480,11 @@ function IntentionDetail({
         href="/intentions"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> All intentions
+        <ArrowLeft className="h-4 w-4" /> All decisions
       </Link>
       <header className="space-y-5 border-b border-border/60 pb-10">
         <p className="text-xs uppercase tracking-widest text-primary">
-          Active intention
+          Active engineering decision
         </p>
         {editing ? (
           <div className="flex gap-3">
@@ -470,7 +507,7 @@ function IntentionDetail({
           </div>
         )}
         <p className="text-lg text-muted-foreground">
-          You’ve started gathering sources around this goal.
+          Evidence, constraints, and next actions for a decision your team can defend.
         </p>
         <p className="text-sm">{resources.length} saved resources</p>
       </header>
@@ -513,7 +550,7 @@ function IntentionDetail({
         <>
           <section className="rounded-3xl bg-foreground text-background p-7 md:p-10">
             <p className="text-sm opacity-65">
-              You collected {resources.length} things for this.
+              You collected {resources.length} pieces of evidence for this decision.
             </p>
             <h2 className="mt-2 text-3xl md:text-5xl leading-tight">
               {closureReady
@@ -522,7 +559,7 @@ function IntentionDetail({
             </h2>
             <div className="mt-7 border-y border-background/15 py-5">
               <p className="font-medium">
-                {intention.criteria.length} things make this complete
+                {intention.criteria.length} things make this decision ready
               </p>
               <p className="mt-1 text-sm opacity-70">
                 You have enough to move {supportedCriteria.length} forward ·{" "}
@@ -565,7 +602,7 @@ function IntentionDetail({
               )}
             </div>
           </section>
-          <Section label="What you were trying to accomplish">
+          <Section label="Decision context">
             <blockquote className="border-l-2 border-primary/30 pl-5 text-xl italic">
               {intention.inferredPurpose}
             </blockquote>
@@ -575,9 +612,27 @@ function IntentionDetail({
               </p>
             )}
           </Section>
-          <Section label="What done looks like">
+          {(intention.owner || intention.team || intention.decisionDeadline) && (
+            <section className="grid gap-3 rounded-2xl border border-border/70 bg-secondary/20 p-5 sm:grid-cols-3">
+              <DecisionFact label="Owner" value={intention.owner} />
+              <DecisionFact label="Team" value={intention.team} />
+              <DecisionFact label="Decision point" value={intention.decisionDeadline} />
+            </section>
+          )}
+          {intention.constraints && intention.constraints.length > 0 && (
+            <Section label="Non-negotiable constraints">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {intention.constraints.map((constraint) => (
+                  <div key={constraint} className="rounded-xl border border-border/70 bg-background p-4 text-sm">
+                    {constraint}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+          <Section label="What a responsible decision requires">
             <p className="text-sm text-muted-foreground mb-4">
-              This is what I think “done” means. You remain in control.
+              These are the checks I think should be satisfied before you commit the team. You remain in control.
             </p>
             <div className="space-y-2">
               {intention.criteria.map((criterion) => (
@@ -687,6 +742,15 @@ function IntentionDetail({
                       criteria={intention.criteria}
                       onComplete={(completionNote) =>
                         completeAndRemember(action.resource, completionNote)
+                      }
+                      onAsk={() =>
+                        setChatSelection({
+                          resource: action.resource,
+                          minutes:
+                            budget === Infinity
+                              ? action.resource.minimumMinutes
+                              : budget,
+                        })
                       }
                     />
                   ))}
@@ -854,6 +918,18 @@ function IntentionDetail({
             )}
           </div>
         </section>
+      )}
+      {chatSelection && (
+        <ResourceChatSheet
+          key={`${chatSelection.resource.id}-${chatSelection.minutes}`}
+          open
+          onOpenChange={(open) => {
+            if (!open) setChatSelection(null);
+          }}
+          intention={intention}
+          resource={chatSelection.resource}
+          availableMinutes={chatSelection.minutes}
+        />
       )}
     </Page>
   );
@@ -1260,11 +1336,13 @@ function ActionCard({
   index,
   criteria,
   onComplete,
+  onAsk,
 }: {
   action: IntentionResource;
   index: number;
   criteria: CompletionCriterion[];
   onComplete: (completionNote?: string) => void;
+  onAsk: () => void;
 }) {
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [completionNote, setCompletionNote] = useState("");
@@ -1358,15 +1436,19 @@ function ActionCard({
               .join(" · ")}
           </p>
         )}
-        <Button
-          size="sm"
-          className="mt-4"
-          onClick={() =>
-            asksForDetail ? setConfirmationOpen(true) : onComplete()
-          }
-        >
-          <Check className="mr-2 h-4 w-4" /> {completionLabel}
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            onClick={() =>
+              asksForDetail ? setConfirmationOpen(true) : onComplete()
+            }
+          >
+            <Check className="mr-2 h-4 w-4" /> {completionLabel}
+          </Button>
+          <Button size="sm" variant="outline" onClick={onAsk}>
+            Ask about this resource
+          </Button>
+        </div>
         <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
           <DialogContent>
             <DialogHeader>
@@ -1923,6 +2005,18 @@ function Section({
     </section>
   );
 }
+
+function DecisionFact({ label, value }: { label: string; value?: string }) {
+  if (!value) return null;
+  return (
+    <div className="rounded-xl border border-border/60 bg-card/40 p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-2 text-base leading-snug">{value}</p>
+    </div>
+  );
+}
 function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="container mx-auto px-4 md:px-8 py-10 md:py-16 max-w-5xl">
@@ -1940,8 +2034,8 @@ function NotFound() {
   return (
     <Page>
       <FileQuestion className="h-8 w-8 text-muted-foreground" />
-      <h1 className="text-4xl">That intention isn’t here.</h1>
-      <Link href="/intentions">Return to intentions</Link>
+      <h1 className="text-4xl">That decision isn’t here.</h1>
+      <Link href="/intentions">Return to decisions</Link>
     </Page>
   );
 }

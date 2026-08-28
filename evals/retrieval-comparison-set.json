@@ -1,0 +1,36 @@
+{
+  "source": "../test-data/api-server-retrieval-implementation.md",
+  "setup": "Ingest the source as pasted text, copy its paperId into each case, and confirm the generated chunk keys before running the developer retrieval evaluation.",
+  "cases": [
+    {
+      "caseType": "identifier",
+      "query": "Where is retrieveEvidenceWithMode described?",
+      "expectedSection": "Method",
+      "expectedChunkKeys": ["chunk-3"]
+    },
+    {
+      "caseType": "identifier",
+      "query": "What does RESEARCH_RETRIEVAL_MODE control?",
+      "expectedSection": "Method",
+      "expectedChunkKeys": ["chunk-3"]
+    },
+    {
+      "caseType": "identifier",
+      "query": "Which embedding model is used: text-embedding-3-small?",
+      "expectedSection": "Method",
+      "expectedChunkKeys": ["chunk-3"]
+    },
+    {
+      "caseType": "semantic",
+      "query": "How does the team decide whether hybrid ranking should be enabled?",
+      "expectedSection": "Results",
+      "expectedChunkKeys": ["chunk-4"]
+    },
+    {
+      "caseType": "semantic",
+      "query": "Can remembered user progress substitute for source evidence?",
+      "expectedSection": "Limitations",
+      "expectedChunkKeys": ["chunk-5"]
+    }
+  ]
+}

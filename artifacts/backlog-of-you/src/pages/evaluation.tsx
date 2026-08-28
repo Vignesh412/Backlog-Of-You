@@ -16,6 +16,14 @@ type RetrievalCase = {
   query: string;
   expectedChunkKeys: string[];
   paperId?: number;
+  caseType?: "semantic" | "identifier";
+};
+
+type RetrievalModeResult = {
+  recallAt5: number | null;
+  identifierRecallAt5: number | null;
+  evaluatedCases: number;
+  identifierCases: number;
 };
 
 type EvaluationResponse = {
@@ -28,6 +36,9 @@ type EvaluationResponse = {
         recallAt5: number;
       }
     >;
+    comparison: Record<"dense" | "sparse" | "hybrid", RetrievalModeResult>;
+    recommendation: string;
+    activateHybrid: boolean;
   };
   verification: {
     citationSupportRate: number | null;
@@ -60,15 +71,14 @@ function loadRetrievalCases(): RetrievalCase[] {
 }
 
 const goldPath = new Set([
-  "article-retrieval-metrics",
-  "dataset-beir",
-  "article-langsmith-ragas",
-  "article-ragas-quickstart",
+  "internal-constraints",
+  "rfc-template",
+  "spike-plan",
 ]);
 
 function deterministicResults() {
   const intention = initialIntentionState.intentions.find(
-    (item) => item.id === "rag-evaluation",
+    (item) => item.id === "langgraph-adoption",
   )!;
   const resources = initialIntentionState.resources.filter(
     (resource) => resource.intentionId === intention.id,
@@ -86,12 +96,14 @@ function deterministicResults() {
     intention.criteria.find((item) => item.id === id)!;
   const resource = (id: string) => resources.find((item) => item.id === id)!;
   const typeCases = [
-    ["article-retrieval-metrics", "retrieval", true],
-    ["article-retrieval-metrics", "implementation", false],
-    ["dataset-beir", "evaluation-data", true],
-    ["dataset-beir", "implementation", false],
-    ["article-ragas-quickstart", "implementation", true],
-    ["paper-ragas", "evaluation-data", false],
+    ["internal-constraints", "decision", true],
+    ["internal-incident", "decision", false],
+    ["langgraph-persistence", "reliability", true],
+    ["openai-agents", "spike", false],
+    ["rfc-template", "rfc", true],
+    ["rfc-template", "spike", false],
+    ["spike-plan", "spike", true],
+    ["internal-incident", "reliability", true],
   ] as const;
   const typeResults = typeCases.map(([resourceId, criterionId, expected]) => ({
     resourceId,
@@ -197,7 +209,7 @@ export default function EvaluationPage() {
       name: "Completion-type correctness",
       result: `${deterministic.correctTypes}/${deterministic.typeResults.length}`,
       detail:
-        "Explicit Learn, Decide, Make, and Do compatibility cases executed against the production completion rule.",
+        "Explicit Learn, Decide, Make, and Do compatibility cases for the engineering decision are executed against the production completion rule.",
       state:
         deterministic.correctTypes === deterministic.typeResults.length
           ? "passed"
@@ -271,12 +283,56 @@ export default function EvaluationPage() {
       </section>
 
       <section className="rounded-2xl border border-border/60 p-6">
+        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">
+              Retrieval experiment
+            </p>
+            <h2 className="mt-2 text-2xl">Semantic, exact, or both?</h2>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+              Dense retrieval handles meaning. Sparse retrieval protects exact
+              identifiers and technical terms. Hybrid combines their ranked lists.
+            </p>
+          </div>
+          <span className={`rounded-full px-4 py-2 text-sm ${
+            result?.retrieval.activateHybrid
+              ? "bg-primary/10 text-primary"
+              : "bg-secondary text-muted-foreground"
+          }`}>
+            {result?.retrieval.activateHybrid ? "Hybrid earned promotion" : "Dense remains the default"}
+          </span>
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
+          {(["dense", "sparse", "hybrid"] as const).map((mode) => {
+            const measured = result?.retrieval.comparison?.[mode];
+            return (
+              <div key={mode} className="rounded-xl bg-secondary/25 p-5">
+                <p className="text-xs uppercase tracking-widest text-muted-foreground">{mode}</p>
+                <p className="mt-2 font-serif text-3xl">
+                  {measured?.recallAt5 == null ? "—" : `${Math.round(measured.recallAt5 * 100)}%`}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Overall Recall@5 · identifier cases {measured?.identifierRecallAt5 == null
+                    ? "unscored"
+                    : `${Math.round(measured.identifierRecallAt5 * 100)}%`}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          {result?.retrieval.recommendation ?? "Run the evaluation to compare retrieval modes."}
+        </p>
+      </section>
+
+      <section className="rounded-2xl border border-border/60 p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-2xl">Labeled retrieval cases</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
               A case passes when an expected persisted chunk appears in the top
-              five vector results. Chunk keys must come from ingested papers.
+              five results. Label exact identifiers separately so sparse and hybrid
+              retrieval are tested where they should help.
             </p>
           </div>
           <Button variant="outline" onClick={addCase}>
@@ -293,7 +349,7 @@ export default function EvaluationPage() {
             retrievalCases.map((item, index) => (
               <div
                 key={index}
-                className="grid gap-3 rounded-xl bg-secondary/25 p-4 md:grid-cols-[110px_1fr_1fr_auto]"
+                className="grid gap-3 rounded-xl bg-secondary/25 p-4 md:grid-cols-[110px_130px_1fr_1fr_auto]"
               >
                 <input
                   type="number"
@@ -316,6 +372,22 @@ export default function EvaluationPage() {
                     )
                   }
                 />
+                <select
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                  value={item.caseType ?? "semantic"}
+                  onChange={(event) =>
+                    setRetrievalCases((current) =>
+                      current.map((value, itemIndex) =>
+                        itemIndex === index
+                          ? { ...value, caseType: event.target.value as "semantic" | "identifier" }
+                          : value,
+                      ),
+                    )
+                  }
+                >
+                  <option value="semantic">Semantic</option>
+                  <option value="identifier">Identifier</option>
+                </select>
                 <input
                   className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
                   placeholder="Evaluation query"
